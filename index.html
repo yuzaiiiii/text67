@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TODO List - 任务清单管理</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>📝 任务清单</h1>
+        </header>
+        
+        <main class="main">
+            <div class="input-section">
+                <input type="text" id="taskInput" placeholder="输入新任务..." class="task-input">
+                <button id="addTaskBtn" class="add-btn">添加任务</button>
+            </div>
+            
+            <div class="task-stats">
+                <span id="totalTasks">总计: 0 个任务</span>
+                <span id="completedTasks">已完成: 0 个</span>
+            </div>
+            
+            <ul id="taskList" class="task-list"></ul>
+            
+            <div class="action-section">
+                <button id="clearCompletedBtn" class="clear-btn">清空已完成</button>
+            </div>
+        </main>
+    </div>
+
+    <script type="module" src="main.js"></script>
+</body>
+</html>
