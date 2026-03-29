@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TODO List - 任务清单管理</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>📝 任务清单</h1>
+            <p class="subtitle">管理你的日常任务，提高工作效率</p>
+        </header>
+
+        <main class="main-content">
+            <section class="add-task-section">
+                <form id="addTaskForm" class="add-task-form">
+                    <input 
+                        type="text" 
+                        id="taskInput" 
+                        class="task-input" 
+                        placeholder="输入新任务..."
+                        autocomplete="off"
+                    >
+                    <button type="submit" class="add-button">添加任务</button>
+                </form>
+            </section>
+
+            <section class="task-stats">
+                <div class="stat-item">
+                    <span class="stat-label">总任务</span>
+                    <span id="totalCount" class="stat-value">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">已完成</span>
+                    <span id="completedCount" class="stat-value">0</span>
+                </div>
+                <div class="stat-item">
+                    <span class="stat-label">待完成</span>
+                    <span id="pendingCount" class="stat-value">0</span>
+                </div>
+            </section>
+
+            <section class="task-filters">
+                <button class="filter-btn active" data-filter="all">全部</button>
+                <button class="filter-btn" data-filter="pending">待完成</button>
+                <button class="filter-btn" data-filter="completed">已完成</button>
+            </section>
+
+            <section class="task-list-section">
+                <ul id="taskList" class="task-list">
+                </ul>
+            </section>
+
+            <section class="task-actions">
+                <button id="clearCompletedBtn" class="action-btn secondary">清空已完成</button>
+            </section>
+        </main>
+    </div>
+
+    <script type="module" src="app.js"></script>
+</body>
+</html>
