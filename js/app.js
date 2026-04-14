@@ -30,7 +30,7 @@ function init() {
 
     appState.elements = ui.getDOMElements();
     bindEvents();
-    render();
+    renderFull();
 }
 
 /**
@@ -40,16 +40,39 @@ function bindEvents() {
     const { addTaskForm, taskList, clearCompletedBtn, filterButtons } = appState.elements;
 
     addTaskForm.addEventListener('submit', handleAddTask);
-
     taskList.addEventListener('change', handleToggleTask);
-
     taskList.addEventListener('click', handleDeleteTask);
-
     clearCompletedBtn.addEventListener('click', handleClearCompleted);
 
     filterButtons.forEach(btn => {
         btn.addEventListener('click', () => handleFilterChange(btn.dataset.filter));
     });
+}
+
+/**
+ * 渲染统计信息
+ */
+function renderStats() {
+    const stats = todo.getTaskStats();
+    ui.updateStats(stats);
+}
+
+/**
+ * 渲染任务列表
+ */
+function renderTaskList() {
+    const { taskList, emptyState } = appState.elements;
+    const tasks = todo.getFilteredTasks(appState.currentFilter);
+    ui.renderTaskList(taskList, tasks, emptyState);
+}
+
+/**
+ * 完整渲染（统计 + 任务列表）
+ * 用于数据发生结构性变化时（新增、删除、清空）
+ */
+function renderFull() {
+    renderStats();
+    renderTaskList();
 }
 
 /**
@@ -72,7 +95,7 @@ function handleAddTask(event) {
     
     if (newTask) {
         ui.clearInput(taskInput);
-        render();
+        renderFull();
         ui.showToast('任务添加成功', 'success');
     } else {
         ui.showToast('添加任务失败', 'error');
@@ -85,7 +108,7 @@ function handleAddTask(event) {
  */
 function handleToggleTask(event) {
     const checkbox = event.target;
-    if (!checkbox.type === 'checkbox') return;
+    if (checkbox.type !== 'checkbox') return;
 
     const taskItem = checkbox.closest('.task-item');
     if (!taskItem) return;
@@ -94,13 +117,30 @@ function handleToggleTask(event) {
     const updatedTask = todo.toggleTask(taskId);
 
     if (updatedTask) {
-        if (updatedTask.completed) {
-            taskItem.classList.add('completed');
-            ui.showToast('任务已完成 ✓', 'success');
+        renderStats();
+        
+        if (appState.currentFilter === 'all') {
+            updateSingleTaskItem(taskItem, updatedTask);
         } else {
-            taskItem.classList.remove('completed');
+            renderTaskList();
         }
-        render();
+
+        if (updatedTask.completed) {
+            ui.showToast('任务已完成 ✓', 'success');
+        }
+    }
+}
+
+/**
+ * 更新单个任务项的UI状态
+ * @param {HTMLElement} taskItem - 任务项元素
+ * @param {Object} task - 更新后的任务对象
+ */
+function updateSingleTaskItem(taskItem, task) {
+    if (task.completed) {
+        taskItem.classList.add('completed');
+    } else {
+        taskItem.classList.remove('completed');
     }
 }
 
@@ -122,7 +162,7 @@ function handleDeleteTask(event) {
     setTimeout(() => {
         const success = todo.deleteTask(taskId);
         if (success) {
-            render();
+            renderFull();
             ui.showToast('任务已删除', 'info');
         } else {
             ui.showToast('删除任务失败', 'error');
@@ -145,7 +185,7 @@ function handleClearCompleted() {
     const deletedCount = todo.clearCompletedTasks();
     
     if (deletedCount > 0) {
-        render();
+        renderFull();
         ui.showToast(`已清空 ${deletedCount} 个已完成任务`, 'success');
     }
 }
@@ -159,24 +199,6 @@ function handleFilterChange(filter) {
 
     appState.currentFilter = filter;
     ui.updateFilterButtons(filter);
-    renderTaskList();
-}
-
-/**
- * 渲染任务列表
- */
-function renderTaskList() {
-    const { taskList, emptyState } = appState.elements;
-    const tasks = todo.getFilteredTasks(appState.currentFilter);
-    ui.renderTaskList(taskList, tasks, emptyState);
-}
-
-/**
- * 渲染整个应用
- */
-function render() {
-    const stats = todo.getTaskStats();
-    ui.updateStats(stats);
     renderTaskList();
 }
 
