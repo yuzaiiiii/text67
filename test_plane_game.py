@@ -3,10 +3,12 @@
 """
 飞机大战游戏单元测试
 测试内容:
-    1. 单例模式线程安全性测试
-    2. 碰撞检测功能测试
-    3. 异常处理机制测试
-    4. 敌机类型属性测试
+    1. 单例模式线程安全性测试（元类方案）
+    2. 验证 __init__ 只被调用一次
+    3. 碰撞检测功能测试
+    4. 异常处理机制测试
+    5. 敌机类型属性测试
+    6. 参数验证函数测试
 """
 
 import unittest
@@ -23,7 +25,10 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from plane_game import (
     PlayerPlane, EnemyPlane, Bullet, Explosion,
-    GameException, CanvasError, InvalidPositionError
+    GameException, CanvasError, InvalidPositionError,
+    InvalidTypeError, InvalidArgumentError, GameStateError,
+    SingletonMeta,
+    validate_canvas, validate_position, validate_enemy_type, validate_numeric
 )
 
 
@@ -76,14 +81,14 @@ class MockCanvas:
         pass
 
 
-class TestSingletonThreadSafety(unittest.TestCase):
+class TestSingletonMetaclass(unittest.TestCase):
     """
-    单例模式线程安全性测试类
+    单例元类测试类
     
     测试目标:
-        - 验证单例模式在多线程环境下的正确性
-        - 验证双重检查锁定模式的有效性
-        - 验证实例重置功能
+        - 验证元类单例模式的正确性
+        - 验证 __init__ 只被调用一次
+        - 验证多线程环境下的安全性
     """
     
     def setUp(self):
@@ -91,12 +96,18 @@ class TestSingletonThreadSafety(unittest.TestCase):
         测试前准备：重置单例实例
         """
         PlayerPlane.reset_instance()
+        SingletonMeta._instances = {}
+        SingletonMeta._locks = {}
+        SingletonMeta._initialized = {}
     
     def tearDown(self):
         """
         测试后清理：重置单例实例
         """
         PlayerPlane.reset_instance()
+        SingletonMeta._instances = {}
+        SingletonMeta._locks = {}
+        SingletonMeta._initialized = {}
     
     def test_singleton_basic(self):
         """
@@ -120,6 +131,60 @@ class TestSingletonThreadSafety(unittest.TestCase):
         print(f"  [OK] 实例2 ID: {id(instance2)}")
         print(f"  [OK] 单例验证通过: {instance1 is instance2}")
     
+    def test_init_called_only_once(self):
+        """
+        测试 __init__ 只被调用一次
+        
+        验证点:
+            1. 第一次实例化时 __init__ 被调用
+            2. 后续实例化时 __init__ 不被调用
+            3. 实例属性保持第一次初始化的值
+        """
+        print("\n" + "=" * 60)
+        print("测试: __init__ 只被调用一次")
+        print("=" * 60)
+        
+        mock_canvas = MockCanvas()
+        
+        init_call_count = 0
+        original_init = PlayerPlane.__init__
+        
+        def tracked_init(self, canvas, x, y):
+            nonlocal init_call_count
+            init_call_count += 1
+            print(f"  [DEBUG] __init__ 被调用第 {init_call_count} 次，参数: x={x}, y={y}")
+            original_init(self, canvas, x, y)
+        
+        PlayerPlane.__init__ = tracked_init
+        
+        print("\n  第一次实例化: PlayerPlane(mock_canvas, 100, 100)")
+        p1 = PlayerPlane(mock_canvas, 100, 100)
+        print(f"  p1.x = {p1.x}, p1.y = {p1.y}")
+        
+        print("\n  第二次实例化: PlayerPlane(mock_canvas, 200, 200)")
+        p2 = PlayerPlane(mock_canvas, 200, 200)
+        print(f"  p2.x = {p2.x}, p2.y = {p2.y}")
+        
+        print("\n  第三次实例化: PlayerPlane(mock_canvas, 300, 300)")
+        p3 = PlayerPlane(mock_canvas, 300, 300)
+        print(f"  p3.x = {p3.x}, p3.y = {p3.y}")
+        
+        print()
+        print(f"  __init__ 调用次数: {init_call_count}")
+        print(f"  p1.x = {p1.x} (应该是 100，不是 200 或 300)")
+        print(f"  p1 is p2: {p1 is p2}")
+        print(f"  p1 is p3: {p1 is p3}")
+        
+        self.assertEqual(init_call_count, 1, f"__init__ 应该只被调用 1 次，但实际调用了 {init_call_count} 次")
+        self.assertEqual(p1.x, 100, f"p1.x 应该是 100，但实际是 {p1.x}")
+        self.assertEqual(p1.y, 100, f"p1.y 应该是 100，但实际是 {p1.y}")
+        self.assertIs(p1, p2, "p1 和 p2 应该是同一个实例")
+        self.assertIs(p1, p3, "p1 和 p3 应该是同一个实例")
+        
+        print("\n  [OK] __init__ 只被调用一次测试通过！")
+        
+        PlayerPlane.__init__ = original_init
+    
     def test_singleton_thread_safety(self):
         """
         测试多线程环境下的单例安全性
@@ -127,6 +192,7 @@ class TestSingletonThreadSafety(unittest.TestCase):
         验证点:
             1. 多个线程同时实例化时只创建一个实例
             2. 所有线程获取的实例相同
+            3. __init__ 只被调用一次
         """
         print("\n" + "=" * 60)
         print("测试: 多线程单例安全性")
@@ -137,6 +203,18 @@ class TestSingletonThreadSafety(unittest.TestCase):
         instances = []
         errors = []
         lock = threading.Lock()
+        init_call_count = 0
+        init_lock = threading.Lock()
+        
+        original_init = PlayerPlane.__init__
+        
+        def tracked_init(self, canvas, x, y):
+            nonlocal init_call_count
+            with init_lock:
+                init_call_count += 1
+            original_init(self, canvas, x, y)
+        
+        PlayerPlane.__init__ = tracked_init
         
         def create_instance():
             try:
@@ -177,11 +255,15 @@ class TestSingletonThreadSafety(unittest.TestCase):
         unique_ids = set(id(inst) for inst in instances)
         print(f"  [OK] 唯一实例ID数量: {len(unique_ids)}")
         print(f"  [OK] 所有实例相同: {all_same}")
+        print(f"  [OK] __init__ 调用次数: {init_call_count}")
         
         self.assertTrue(all_same, f"单例模式线程不安全！发现 {len(unique_ids)} 个不同实例")
+        self.assertEqual(init_call_count, 1, f"__init__ 应该只被调用 1 次，但实际调用了 {init_call_count} 次")
         
-        if all_same:
+        if all_same and init_call_count == 1:
             print("  [OK] 线程安全单例测试通过！")
+        
+        PlayerPlane.__init__ = original_init
     
     def test_get_instance_method(self):
         """
@@ -235,6 +317,36 @@ class TestSingletonThreadSafety(unittest.TestCase):
         
         self.assertNotEqual(id1, id2, "重置后应创建新实例")
         print(f"  [OK] 实例不同: {id1 != id2}")
+    
+    def test_is_initialized_method(self):
+        """
+        测试 is_initialized 类方法
+        
+        验证点:
+            1. 未实例化时返回 False
+            2. 实例化后返回 True
+            3. 重置后返回 False
+        """
+        print("\n" + "=" * 60)
+        print("测试: is_initialized 方法")
+        print("=" * 60)
+        
+        is_init_before = PlayerPlane.is_initialized()
+        self.assertFalse(is_init_before, "未实例化时 is_initialized 应返回 False")
+        print(f"  [OK] 未实例化时 is_initialized: {is_init_before}")
+        
+        mock_canvas = MockCanvas()
+        PlayerPlane(mock_canvas, 100, 100)
+        
+        is_init_after = PlayerPlane.is_initialized()
+        self.assertTrue(is_init_after, "实例化后 is_initialized 应返回 True")
+        print(f"  [OK] 实例化后 is_initialized: {is_init_after}")
+        
+        PlayerPlane.reset_instance()
+        
+        is_init_reset = PlayerPlane.is_initialized()
+        self.assertFalse(is_init_reset, "重置后 is_initialized 应返回 False")
+        print(f"  [OK] 重置后 is_initialized: {is_init_reset}")
 
 
 class TestCollisionDetection(unittest.TestCase):
@@ -455,6 +567,9 @@ class TestExceptionHandling(unittest.TestCase):
             1. GameException 是 Exception 的子类
             2. CanvasError 是 GameException 的子类
             3. InvalidPositionError 是 GameException 的子类
+            4. InvalidTypeError 是 GameException 的子类
+            5. InvalidArgumentError 是 GameException 的子类
+            6. GameStateError 是 GameException 的子类
         """
         print("\n" + "=" * 60)
         print("测试: 自定义异常层次结构")
@@ -470,6 +585,15 @@ class TestExceptionHandling(unittest.TestCase):
         
         self.assertTrue(issubclass(InvalidPositionError, GameException), "InvalidPositionError 应继承 GameException")
         print(f"    [OK] InvalidPositionError 继承 GameException: {issubclass(InvalidPositionError, GameException)}")
+        
+        self.assertTrue(issubclass(InvalidTypeError, GameException), "InvalidTypeError 应继承 GameException")
+        print(f"    [OK] InvalidTypeError 继承 GameException: {issubclass(InvalidTypeError, GameException)}")
+        
+        self.assertTrue(issubclass(InvalidArgumentError, GameException), "InvalidArgumentError 应继承 GameException")
+        print(f"    [OK] InvalidArgumentError 继承 GameException: {issubclass(InvalidArgumentError, GameException)}")
+        
+        self.assertTrue(issubclass(GameStateError, GameException), "GameStateError 应继承 GameException")
+        print(f"    [OK] GameStateError 继承 GameException: {issubclass(GameStateError, GameException)}")
         
         print("  [OK] 异常层次结构正确")
     
@@ -520,6 +644,18 @@ class TestExceptionHandling(unittest.TestCase):
         except GameException as e:
             print(f"    [OK] 通过 GameException 捕获: {e}")
         
+        print("\n  测试通过 GameException 捕获 InvalidTypeError...")
+        try:
+            raise InvalidTypeError("测试类型错误")
+        except GameException as e:
+            print(f"    [OK] 通过 GameException 捕获: {e}")
+        
+        print("\n  测试通过 GameException 捕获 InvalidArgumentError...")
+        try:
+            raise InvalidArgumentError("测试参数错误")
+        except GameException as e:
+            print(f"    [OK] 通过 GameException 捕获: {e}")
+        
         print("\n  测试分别捕获具体异常类型...")
         
         caught_canvas = False
@@ -540,9 +676,186 @@ class TestExceptionHandling(unittest.TestCase):
         except CanvasError:
             print("    [FAIL] 错误地捕获了 CanvasError")
         
+        caught_type = False
+        try:
+            raise InvalidTypeError("类型错误")
+        except InvalidTypeError:
+            caught_type = True
+            print("    [OK] 成功捕获 InvalidTypeError")
+        except CanvasError:
+            print("    [FAIL] 错误地捕获了 CanvasError")
+        
+        caught_argument = False
+        try:
+            raise InvalidArgumentError("参数错误")
+        except InvalidArgumentError:
+            caught_argument = True
+            print("    [OK] 成功捕获 InvalidArgumentError")
+        except CanvasError:
+            print("    [FAIL] 错误地捕获了 CanvasError")
+        
         self.assertTrue(caught_canvas, "应能捕获 CanvasError")
         self.assertTrue(caught_position, "应能捕获 InvalidPositionError")
+        self.assertTrue(caught_type, "应能捕获 InvalidTypeError")
+        self.assertTrue(caught_argument, "应能捕获 InvalidArgumentError")
         print("  [OK] 异常捕获机制正确")
+
+
+class TestValidationFunctions(unittest.TestCase):
+    """
+    参数验证函数测试类
+    
+    测试目标:
+        - 验证 validate_canvas 函数
+        - 验证 validate_position 函数
+        - 验证 validate_enemy_type 函数
+        - 验证 validate_numeric 函数
+    """
+    
+    def test_validate_canvas(self):
+        """
+        测试 validate_canvas 函数
+        
+        验证点:
+            1. None 画布抛出 CanvasError
+            2. 非 Canvas 类型抛出 CanvasError
+            3. 有效画布不抛出异常
+        """
+        print("\n" + "=" * 60)
+        print("测试: validate_canvas 函数")
+        print("=" * 60)
+        
+        print("  测试 None 画布...")
+        with self.assertRaises(CanvasError):
+            validate_canvas(None, "test_canvas")
+        print("    [OK] None 画布抛出 CanvasError")
+        
+        print("\n  测试非 Canvas 类型...")
+        with self.assertRaises(CanvasError):
+            validate_canvas("not_a_canvas", "test_canvas")
+        print("    [OK] 非 Canvas 类型抛出 CanvasError")
+        
+        print("\n  测试有效 MockCanvas...")
+        mock_canvas = MockCanvas()
+        try:
+            validate_canvas(mock_canvas, "test_canvas")
+            print("    [OK] 有效画布不抛出异常")
+        except CanvasError:
+            self.fail("有效画布不应抛出 CanvasError")
+    
+    def test_validate_position(self):
+        """
+        测试 validate_position 函数
+        
+        验证点:
+            1. 非数字类型抛出 InvalidArgumentError
+            2. 超出范围抛出 InvalidPositionError
+            3. 有效坐标不抛出异常
+        """
+        print("\n" + "=" * 60)
+        print("测试: validate_position 函数")
+        print("=" * 60)
+        
+        print("  测试非数字 X 坐标...")
+        with self.assertRaises(InvalidArgumentError):
+            validate_position("invalid", 100)
+        print("    [OK] 非数字 X 坐标抛出 InvalidArgumentError")
+        
+        print("\n  测试非数字 Y 坐标...")
+        with self.assertRaises(InvalidArgumentError):
+            validate_position(100, "invalid")
+        print("    [OK] 非数字 Y 坐标抛出 InvalidArgumentError")
+        
+        print("\n  测试 X 坐标超出范围...")
+        with self.assertRaises(InvalidPositionError):
+            validate_position(-10, 100, min_x=0, max_x=100)
+        print("    [OK] X 坐标小于最小值抛出 InvalidPositionError")
+        
+        with self.assertRaises(InvalidPositionError):
+            validate_position(110, 100, min_x=0, max_x=100)
+        print("    [OK] X 坐标大于最大值抛出 InvalidPositionError")
+        
+        print("\n  测试 Y 坐标超出范围...")
+        with self.assertRaises(InvalidPositionError):
+            validate_position(100, -10, min_y=0, max_y=100)
+        print("    [OK] Y 坐标小于最小值抛出 InvalidPositionError")
+        
+        with self.assertRaises(InvalidPositionError):
+            validate_position(100, 110, min_y=0, max_y=100)
+        print("    [OK] Y 坐标大于最大值抛出 InvalidPositionError")
+        
+        print("\n  测试有效坐标...")
+        try:
+            validate_position(50, 50, min_x=0, max_x=100, min_y=0, max_y=100)
+            print("    [OK] 有效坐标不抛出异常")
+        except (InvalidArgumentError, InvalidPositionError):
+            self.fail("有效坐标不应抛出异常")
+    
+    def test_validate_enemy_type(self):
+        """
+        测试 validate_enemy_type 函数
+        
+        验证点:
+            1. 非字符串类型抛出 InvalidTypeError
+            2. 无效类型抛出 InvalidTypeError
+            3. 有效类型不抛出异常
+        """
+        print("\n" + "=" * 60)
+        print("测试: validate_enemy_type 函数")
+        print("=" * 60)
+        
+        print("  测试非字符串类型...")
+        with self.assertRaises(InvalidTypeError):
+            validate_enemy_type(123)
+        print("    [OK] 非字符串类型抛出 InvalidTypeError")
+        
+        print("\n  测试无效类型...")
+        with self.assertRaises(InvalidTypeError):
+            validate_enemy_type("invalid_type")
+        print("    [OK] 无效类型抛出 InvalidTypeError")
+        
+        print("\n  测试有效类型...")
+        valid_types = ['normal', 'fast', 'big']
+        for enemy_type in valid_types:
+            try:
+                validate_enemy_type(enemy_type)
+                print(f"    [OK] 类型 '{enemy_type}' 验证通过")
+            except InvalidTypeError:
+                self.fail(f"有效类型 '{enemy_type}' 不应抛出异常")
+    
+    def test_validate_numeric(self):
+        """
+        测试 validate_numeric 函数
+        
+        验证点:
+            1. 非数字类型抛出 InvalidArgumentError
+            2. 超出范围抛出 InvalidArgumentError
+            3. 有效数值不抛出异常
+        """
+        print("\n" + "=" * 60)
+        print("测试: validate_numeric 函数")
+        print("=" * 60)
+        
+        print("  测试非数字类型...")
+        with self.assertRaises(InvalidArgumentError):
+            validate_numeric("invalid", "test_value")
+        print("    [OK] 非数字类型抛出 InvalidArgumentError")
+        
+        print("\n  测试超出范围...")
+        with self.assertRaises(InvalidArgumentError):
+            validate_numeric(-10, "test_value", min_value=0, max_value=100)
+        print("    [OK] 小于最小值抛出 InvalidArgumentError")
+        
+        with self.assertRaises(InvalidArgumentError):
+            validate_numeric(110, "test_value", min_value=0, max_value=100)
+        print("    [OK] 大于最大值抛出 InvalidArgumentError")
+        
+        print("\n  测试有效数值...")
+        try:
+            validate_numeric(50, "test_value", min_value=0, max_value=100)
+            print("    [OK] 有效数值不抛出异常")
+        except InvalidArgumentError:
+            self.fail("有效数值不应抛出异常")
 
 
 class TestEnemyPlaneTypes(unittest.TestCase):
@@ -624,9 +937,10 @@ def run_tests():
     loader = unittest.TestLoader()
     suite = unittest.TestSuite()
     
-    suite.addTests(loader.loadTestsFromTestCase(TestSingletonThreadSafety))
+    suite.addTests(loader.loadTestsFromTestCase(TestSingletonMetaclass))
     suite.addTests(loader.loadTestsFromTestCase(TestCollisionDetection))
     suite.addTests(loader.loadTestsFromTestCase(TestExceptionHandling))
+    suite.addTests(loader.loadTestsFromTestCase(TestValidationFunctions))
     suite.addTests(loader.loadTestsFromTestCase(TestEnemyPlaneTypes))
     
     runner = unittest.TextTestRunner(verbosity=0)

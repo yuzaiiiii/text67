@@ -42,7 +42,7 @@ class GameException(Exception):
 class CanvasError(GameException):
     """
     画布操作异常
-    当画布操作失败时抛出
+    当画布对象无效或画布操作失败时抛出
     """
     pass
 
@@ -55,43 +55,307 @@ class InvalidPositionError(GameException):
     pass
 
 
-class PlayerPlane:
+class InvalidTypeError(GameException):
     """
-    玩家飞机类 - 使用线程安全的单例模式，全局唯一
+    无效类型异常
+    当传入的类型参数无效时抛出
+    """
+    pass
+
+
+class InvalidArgumentError(GameException):
+    """
+    无效参数异常
+    当传入的参数值无效时抛出
+    """
+    pass
+
+
+class GameStateError(GameException):
+    """
+    游戏状态异常
+    当游戏状态不符合预期时抛出
+    """
+    pass
+
+
+def validate_canvas(canvas, param_name: str = "canvas") -> None:
+    """
+    验证画布对象是否有效（鸭子类型检查）
     
-    单例模式实现说明:
+    检查对象是否具有画布所需的关键方法：
+    - winfo_width()
+    - winfo_height()
+    - create_polygon()
+    - create_oval()
+    - create_rectangle()
+    - coords()
+    - delete()
+    
+    参数:
+        canvas: 待验证的画布对象
+        param_name: 参数名称，用于错误消息
+    
+    异常:
+        CanvasError: 当画布对象为 None 或缺少必要方法时
+    """
+    if canvas is None:
+        raise CanvasError(f"{param_name} 不能为 None")
+    
+    required_methods = [
+        'winfo_width', 'winfo_height',
+        'create_polygon', 'create_oval', 'create_rectangle',
+        'coords', 'delete'
+    ]
+    
+    missing_methods = []
+    for method in required_methods:
+        if not hasattr(canvas, method) or not callable(getattr(canvas, method, None)):
+            missing_methods.append(method)
+    
+    if missing_methods:
+        raise CanvasError(
+            f"{param_name} 缺少必要的画布方法: {missing_methods}"
+        )
+
+
+def validate_position(x: float, y: float, min_x: float = 0, max_x: float = float('inf'),
+                      min_y: float = 0, max_y: float = float('inf'),
+                      param_name: str = "坐标") -> None:
+    """
+    验证坐标是否在有效范围内
+    
+    参数:
+        x: X坐标
+        y: Y坐标
+        min_x: X坐标最小值
+        max_x: X坐标最大值
+        min_y: Y坐标最小值
+        max_y: Y坐标最大值
+        param_name: 参数名称，用于错误消息
+    
+    异常:
+        InvalidPositionError: 当坐标超出有效范围时
+        InvalidArgumentError: 当坐标不是数字类型时
+    """
+    if not isinstance(x, (int, float)):
+        raise InvalidArgumentError(f"{param_name} X 必须是数字类型，实际类型: {type(x).__name__}")
+    
+    if not isinstance(y, (int, float)):
+        raise InvalidArgumentError(f"{param_name} Y 必须是数字类型，实际类型: {type(y).__name__}")
+    
+    if x < min_x or x > max_x:
+        raise InvalidPositionError(
+            f"{param_name} X={x} 超出有效范围 [{min_x}, {max_x}]"
+        )
+    
+    if y < min_y or y > max_y:
+        raise InvalidPositionError(
+            f"{param_name} Y={y} 超出有效范围 [{min_y}, {max_y}]"
+        )
+
+
+def validate_enemy_type(enemy_type: str) -> None:
+    """
+    验证敌机类型是否有效
+    
+    参数:
+        enemy_type: 敌机类型
+    
+    有效类型:
+        - 'normal': 普通敌机
+        - 'fast': 快速敌机
+        - 'big': 大型敌机
+    
+    异常:
+        InvalidTypeError: 当敌机类型无效时
+    """
+    valid_types = ['normal', 'fast', 'big']
+    
+    if not isinstance(enemy_type, str):
+        raise InvalidTypeError(f"敌机类型必须是字符串类型，实际类型: {type(enemy_type).__name__}")
+    
+    if enemy_type not in valid_types:
+        raise InvalidTypeError(
+            f"无效的敌机类型: '{enemy_type}'，有效类型: {valid_types}"
+        )
+
+
+def validate_numeric(value, param_name: str, min_value: float = float('-inf'),
+                      max_value: float = float('inf')) -> None:
+    """
+    验证数值参数是否在有效范围内
+    
+    参数:
+        value: 待验证的数值
+        param_name: 参数名称
+        min_value: 最小值
+        max_value: 最大值
+    
+    异常:
+        InvalidArgumentError: 当参数不是数字类型或超出范围时
+    """
+    if not isinstance(value, (int, float)):
+        raise InvalidArgumentError(
+            f"{param_name} 必须是数字类型，实际类型: {type(value).__name__}"
+        )
+    
+    if value < min_value or value > max_value:
+        raise InvalidArgumentError(
+            f"{param_name}={value} 超出有效范围 [{min_value}, {max_value}]"
+        )
+
+
+class SingletonMeta(type):
+    """
+    单例元类 - 用于实现线程安全的单例模式
+    
+    工作原理:
+        元类控制类的实例化过程。当调用 PlayerPlane(...) 时，
+        实际上是调用元类的 __call__ 方法。我们在 __call__ 中
+        控制实例化逻辑，确保:
+        1. 只创建一个实例
+        2. __init__ 只被调用一次
+        3. 线程安全
+    
+    实现机制:
         - 使用双重检查锁定模式（Double-Checked Locking）
-        - 配合 threading.Lock 确保线程安全
-        - 支持多线程环境下的安全实例化
+        - 在 __call__ 中完全控制实例化流程
+        - 实例已存在时直接返回，不调用 __new__ 和 __init__
     """
     
-    _instance: Optional['PlayerPlane'] = None
-    _initialized: bool = False
-    _lock: threading.Lock = threading.Lock()
+    _instances: dict = {}
+    _locks: dict = {}
+    _initialized: dict = {}
     
-    def __new__(cls, *args, **kwargs) -> 'PlayerPlane':
+    def __call__(cls, *args, **kwargs):
         """
-        单例模式：确保只有一个实例被创建（线程安全）
+        控制类的实例化过程
         
-        实现机制:
-            1. 第一次检查：无锁快速检查实例是否已存在
-            2. 获取锁：确保只有一个线程进入临界区
-            3. 第二次检查：在锁内再次检查，防止竞态条件
-            4. 创建实例：使用 super().__new__ 创建实例
+        这是单例模式的核心方法。当执行 PlayerPlane(canvas, x, y) 时，
+        Python 会调用此方法。
+        
+        执行流程:
+            1. 第一次检查（无锁）：实例是否已存在？
+               - 存在 → 直接返回实例（不调用 __new__ 和 __init__）
+               - 不存在 → 继续
+            
+            2. 获取类锁：确保线程安全
+            
+            3. 第二次检查（锁内）：实例是否已存在？
+               - 存在 → 直接返回实例
+               - 不存在 → 继续
+            
+            4. 创建实例：调用 type.__call__，这会依次调用:
+               - cls.__new__(cls, *args, **kwargs) → 创建实例
+               - instance.__init__(*args, **kwargs) → 初始化实例
+            
+            5. 存储实例：记录已创建的实例和初始化状态
+        
+        参数:
+            *args: 传递给类构造函数的位置参数
+            **kwargs: 传递给类构造函数的关键字参数
         
         返回:
-            PlayerPlane: 唯一的玩家飞机实例
+            唯一的类实例
         """
-        if cls._instance is None:
-            with cls._lock:
-                if cls._instance is None:
-                    logger.info("创建玩家飞机单例实例")
-                    cls._instance = super().__new__(cls)
-        return cls._instance
+        if cls not in cls._instances:
+            if cls not in cls._locks:
+                cls._locks[cls] = threading.Lock()
+            
+            with cls._locks[cls]:
+                if cls not in cls._instances:
+                    logger.info(f"[元类] 创建 {cls.__name__} 的单例实例")
+                    instance = super().__call__(*args, **kwargs)
+                    cls._instances[cls] = instance
+                    cls._initialized[cls] = True
+                    return instance
+        
+        logger.debug(f"[元类] 返回已存在的 {cls.__name__} 实例")
+        return cls._instances[cls]
+    
+    @classmethod
+    def reset(cls, target_class: type) -> None:
+        """
+        重置指定类的单例实例（线程安全）
+        
+        此方法用于游戏重新开始时，允许创建新的玩家飞机实例。
+        
+        参数:
+            target_class: 要重置的类（如 PlayerPlane）
+        
+        线程安全:
+            使用类锁确保重置操作的原子性
+        """
+        if target_class in cls._locks:
+            with cls._locks[target_class]:
+                if target_class in cls._instances:
+                    del cls._instances[target_class]
+                if target_class in cls._initialized:
+                    del cls._initialized[target_class]
+                logger.info(f"[元类] 已重置 {target_class.__name__} 的单例实例")
+    
+    @classmethod
+    def get_instance(cls, target_class: type) -> Optional[object]:
+        """
+        获取指定类的当前单例实例（不创建新实例）
+        
+        参数:
+            target_class: 要获取实例的类
+        
+        返回:
+            Optional[object]: 如果实例已存在则返回，否则返回 None
+        """
+        return cls._instances.get(target_class)
+    
+    @classmethod
+    def is_initialized(cls, target_class: type) -> bool:
+        """
+        检查指定类是否已初始化
+        
+        参数:
+            target_class: 要检查的类
+        
+        返回:
+            bool: 是否已初始化
+        """
+        return cls._initialized.get(target_class, False)
+
+
+class PlayerPlane(metaclass=SingletonMeta):
+    """
+    玩家飞机类 - 使用元类实现线程安全的单例模式，全局唯一
+    
+    单例模式实现说明:
+        - 使用 SingletonMeta 元类控制实例化过程
+        - 元类的 __call__ 方法确保只创建一个实例
+        - 实例已存在时，__new__ 和 __init__ 都不会被调用
+        - 完全线程安全，支持多线程环境
+    
+    与旧实现的关键区别:
+        旧实现:
+            p2 = PlayerPlane(...) → __new__ 返回已有实例 → __init__ 仍被调用
+                                                                  ↓
+                                                      检查 _initialized 标志
+                                                                  ↓
+                                                      提前 return（但 __init__ 已执行）
+        
+        新实现（元类方案）:
+            p2 = PlayerPlane(...) → 元类 __call__ 检查实例已存在
+                                                  ↓
+                                          直接返回已有实例
+                                                  ↓
+                              __new__ 和 __init__ 都不会被调用！
+    """
     
     def __init__(self, canvas: tk.Canvas, x: float, y: float):
         """
         初始化玩家飞机
+        
+        重要说明:
+            由于使用了元类单例模式，此方法只会被调用一次！
+            当实例已存在时，元类的 __call__ 会直接返回已有实例，
+            不会调用此 __init__ 方法。
         
         参数:
             canvas: 画布对象，用于绘制飞机
@@ -102,13 +366,11 @@ class PlayerPlane:
             CanvasError: 当画布对象无效时
             InvalidPositionError: 当坐标超出有效范围时
         """
-        if PlayerPlane._initialized:
-            logger.debug("玩家飞机已初始化，跳过重复初始化")
-            return
+        logger.info(f"[PlayerPlane.__init__] 开始初始化，位置: ({x}, {y})")
         
         try:
-            if canvas is None:
-                raise CanvasError("画布对象不能为 None")
+            validate_canvas(canvas, "canvas")
+            validate_position(x, y, param_name="玩家飞机坐标")
             
             self.canvas = canvas
             self.width = 50
@@ -117,16 +379,23 @@ class PlayerPlane:
             canvas_width = canvas.winfo_width()
             canvas_height = canvas.winfo_height()
             
-            if canvas_width > 0 and (x < 0 or x + self.width > canvas_width):
-                raise InvalidPositionError(f"X坐标 {x} 超出有效范围 [0, {canvas_width - self.width}]")
-            if canvas_height > 0 and (y < 0 or y + self.height > canvas_height):
-                raise InvalidPositionError(f"Y坐标 {y} 超出有效范围 [0, {canvas_height - self.height}]")
+            if canvas_width > 0:
+                max_x = canvas_width - self.width
+                if x > max_x:
+                    raise InvalidPositionError(f"X坐标 {x} 超出有效范围 [0, {max_x}]")
+            
+            if canvas_height > 0:
+                max_y = canvas_height - self.height
+                if y > max_y:
+                    raise InvalidPositionError(f"Y坐标 {y} 超出有效范围 [0, {max_y}]")
             
             self.x = x
             self.y = y
             self.speed = 8
             self.bullets: List['Bullet'] = []
             self.is_alive = True
+            
+            self._init_count = 1
             
             self.shape: int = self.canvas.create_polygon(
                 self.x, self.y + self.height,
@@ -156,14 +425,10 @@ class PlayerPlane:
                 fill='darkblue', outline='white'
             )
             
-            PlayerPlane._initialized = True
-            logger.info(f"玩家飞机初始化完成，位置: ({x}, {y})")
+            logger.info(f"[PlayerPlane.__init__] 初始化完成，位置: ({x}, {y})")
             
-        except CanvasError as e:
-            logger.error(f"画布错误: {e}")
-            raise
-        except InvalidPositionError as e:
-            logger.error(f"位置错误: {e}")
+        except (CanvasError, InvalidPositionError, InvalidArgumentError) as e:
+            logger.error(f"参数验证失败: {e}")
             raise
         except Exception as e:
             logger.error(f"玩家飞机初始化失败: {e}")
@@ -174,14 +439,13 @@ class PlayerPlane:
         """
         重置单例实例（用于游戏重新开始）
         
+        此方法委托给元类的 reset 方法，确保线程安全地重置实例。
+        
         注意:
             此方法应该在游戏重新开始时调用，
             以确保可以创建新的玩家飞机实例
         """
-        with cls._lock:
-            cls._instance = None
-            cls._initialized = False
-            logger.info("玩家飞机单例实例已重置")
+        SingletonMeta.reset(cls)
     
     @classmethod
     def get_instance(cls) -> Optional['PlayerPlane']:
@@ -191,7 +455,17 @@ class PlayerPlane:
         返回:
             Optional[PlayerPlane]: 如果实例已存在则返回，否则返回 None
         """
-        return cls._instance
+        return SingletonMeta.get_instance(cls)
+    
+    @classmethod
+    def is_initialized(cls) -> bool:
+        """
+        检查类是否已初始化
+        
+        返回:
+            bool: 是否已创建过实例
+        """
+        return SingletonMeta.is_initialized(cls)
     
     def move_left(self) -> None:
         """
@@ -380,6 +654,10 @@ class EnemyPlane:
             - big: 大型敌机，速度慢，得分 50
         """
         try:
+            validate_canvas(canvas, "canvas")
+            validate_position(x, y, param_name="敌机坐标")
+            validate_enemy_type(enemy_type)
+            
             self.canvas = canvas
             self.enemy_type = enemy_type
             
@@ -421,6 +699,9 @@ class EnemyPlane:
             
             logger.debug(f"创建敌机，类型: {enemy_type}, 位置: ({x}, {y})")
             
+        except (CanvasError, InvalidPositionError, InvalidTypeError, InvalidArgumentError) as e:
+            logger.error(f"参数验证失败: {e}")
+            raise
         except Exception as e:
             logger.error(f"敌机初始化失败: {e}")
             raise GameException(f"敌机初始化失败: {e}") from e
@@ -519,6 +800,14 @@ class Bullet:
             is_player: 是否为玩家子弹（True为玩家，False为敌机）
         """
         try:
+            validate_canvas(canvas, "canvas")
+            validate_position(x, y, param_name="子弹坐标")
+            
+            if not isinstance(is_player, bool):
+                raise InvalidArgumentError(
+                    f"is_player 必须是布尔类型，实际类型: {type(is_player).__name__}"
+                )
+            
             self.canvas = canvas
             self.x = x
             self.y = y
@@ -535,6 +824,9 @@ class Bullet:
                 fill=color, outline='white'
             )
             
+        except (CanvasError, InvalidPositionError, InvalidArgumentError) as e:
+            logger.error(f"参数验证失败: {e}")
+            raise
         except Exception as e:
             logger.error(f"子弹初始化失败: {e}")
             raise GameException(f"子弹初始化失败: {e}") from e
@@ -628,6 +920,9 @@ class Explosion:
         try:
             import math
             
+            validate_canvas(canvas, "canvas")
+            validate_position(x, y, param_name="爆炸效果坐标")
+            
             self.canvas = canvas
             self.x = x
             self.y = y
@@ -640,6 +935,9 @@ class Explosion:
             
             logger.debug(f"创建爆炸效果，位置: ({x}, {y})")
             
+        except (CanvasError, InvalidPositionError, InvalidArgumentError) as e:
+            logger.error(f"参数验证失败: {e}")
+            raise
         except Exception as e:
             logger.error(f"爆炸效果初始化失败: {e}")
     
