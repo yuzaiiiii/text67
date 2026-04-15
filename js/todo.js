@@ -1,6 +1,6 @@
 /**
  * 任务数据模型模块
- * 负责任务数据的管理和操作
+ * 负责任务数据的管理和操作，包含内存缓存优化
  * @module todo
  */
 
@@ -15,12 +15,44 @@ import * as storage from './storage.js';
  * @property {number|null} completedAt - 完成时间戳
  */
 
+/** @type {Task[]|null} 内存缓存，减少localStorage读写 */
+let cachedTasks = null;
+
 /**
  * 生成唯一任务ID
  * @returns {string} 唯一ID
  */
 function generateId() {
     return Date.now().toString(36) + Math.random().toString(36).substr(2);
+}
+
+/**
+ * 从存储加载数据到内存缓存
+ * @returns {Task[]} 任务数组
+ */
+function loadFromStorage() {
+    if (cachedTasks === null) {
+        cachedTasks = storage.getTasks();
+    }
+    return cachedTasks;
+}
+
+/**
+ * 保存内存缓存到存储
+ * @returns {boolean} 是否保存成功
+ */
+function saveToStorage() {
+    if (cachedTasks !== null) {
+        return storage.saveTasks(cachedTasks);
+    }
+    return false;
+}
+
+/**
+ * 清除内存缓存（用于测试或重置）
+ */
+export function clearCache() {
+    cachedTasks = null;
 }
 
 /**
@@ -43,7 +75,7 @@ export function createTask(text) {
  * @returns {Task[]} 任务数组
  */
 export function getAllTasks() {
-    return storage.getTasks();
+    return loadFromStorage();
 }
 
 /**
@@ -52,7 +84,7 @@ export function getAllTasks() {
  * @returns {Task|null} 任务对象，未找到返回null
  */
 export function getTaskById(taskId) {
-    const tasks = getAllTasks();
+    const tasks = loadFromStorage();
     return tasks.find(task => task.id === taskId) || null;
 }
 
@@ -66,14 +98,41 @@ export function addTask(text) {
         return null;
     }
 
-    const tasks = getAllTasks();
+    const tasks = loadFromStorage();
     const newTask = createTask(text);
     tasks.unshift(newTask);
     
-    if (storage.saveTasks(tasks)) {
+    if (saveToStorage()) {
         return newTask;
     }
     return null;
+}
+
+/**
+ * 批量添加任务（用于测试数据生成）
+ * @param {string[]} texts - 任务内容数组
+ * @returns {Task[]} 添加成功的任务数组
+ */
+export function addTasksBatch(texts) {
+    if (!texts || !Array.isArray(texts) || texts.length === 0) {
+        return [];
+    }
+
+    const tasks = loadFromStorage();
+    const addedTasks = [];
+
+    for (const text of texts) {
+        if (text && text.trim()) {
+            const newTask = createTask(text);
+            tasks.unshift(newTask);
+            addedTasks.push(newTask);
+        }
+    }
+
+    if (saveToStorage()) {
+        return addedTasks;
+    }
+    return [];
 }
 
 /**
@@ -82,7 +141,7 @@ export function addTask(text) {
  * @returns {boolean} 是否删除成功
  */
 export function deleteTask(taskId) {
-    const tasks = getAllTasks();
+    const tasks = loadFromStorage();
     const index = tasks.findIndex(task => task.id === taskId);
     
     if (index === -1) {
@@ -90,7 +149,7 @@ export function deleteTask(taskId) {
     }
     
     tasks.splice(index, 1);
-    return storage.saveTasks(tasks);
+    return saveToStorage();
 }
 
 /**
@@ -99,7 +158,7 @@ export function deleteTask(taskId) {
  * @returns {Task|null} 更新后的任务对象，失败返回null
  */
 export function toggleTask(taskId) {
-    const tasks = getAllTasks();
+    const tasks = loadFromStorage();
     const task = tasks.find(t => t.id === taskId);
     
     if (!task) {
@@ -109,7 +168,7 @@ export function toggleTask(taskId) {
     task.completed = !task.completed;
     task.completedAt = task.completed ? Date.now() : null;
     
-    if (storage.saveTasks(tasks)) {
+    if (saveToStorage()) {
         return task;
     }
     return null;
@@ -120,14 +179,25 @@ export function toggleTask(taskId) {
  * @returns {number} 被删除的任务数量
  */
 export function clearCompletedTasks() {
-    const tasks = getAllTasks();
+    const tasks = loadFromStorage();
     const completedCount = tasks.filter(task => task.completed).length;
     const remainingTasks = tasks.filter(task => !task.completed);
     
-    if (storage.saveTasks(remainingTasks)) {
+    cachedTasks = remainingTasks;
+    
+    if (saveToStorage()) {
         return completedCount;
     }
     return 0;
+}
+
+/**
+ * 清空所有任务（用于测试）
+ * @returns {boolean} 是否清空成功
+ */
+export function clearAllTasks() {
+    cachedTasks = [];
+    return storage.clearTasks();
 }
 
 /**
@@ -138,7 +208,7 @@ export function clearCompletedTasks() {
  * @property {number} completed - 已完成任务数
  */
 export function getTaskStats() {
-    const tasks = getAllTasks();
+    const tasks = loadFromStorage();
     const total = tasks.length;
     const completed = tasks.filter(task => task.completed).length;
     const pending = total - completed;
@@ -152,7 +222,7 @@ export function getTaskStats() {
  * @returns {Task[]} 筛选后的任务数组
  */
 export function getFilteredTasks(filter) {
-    const tasks = getAllTasks();
+    const tasks = loadFromStorage();
     
     switch (filter) {
         case 'pending':

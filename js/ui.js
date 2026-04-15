@@ -1,8 +1,14 @@
 /**
  * UI渲染模块
- * 负责页面元素的渲染和DOM操作
+ * 负责页面元素的渲染和DOM操作，包含性能优化
  * @module ui
  */
+
+/** @type {number|null} 时间格式化定时器ID */
+let timeFormatTimer = null;
+
+/** @type {number} 时间格式化更新间隔（毫秒） */
+const TIME_FORMAT_INTERVAL = 60000;
 
 /**
  * 格式化时间戳为可读字符串
@@ -46,6 +52,7 @@ export function createTaskElement(task) {
     const li = document.createElement('li');
     li.className = `task-item ${task.completed ? 'completed' : ''}`;
     li.dataset.taskId = task.id;
+    li.dataset.createdAt = task.createdAt;
 
     li.innerHTML = `
         <label class="task-checkbox">
@@ -78,10 +85,12 @@ function escapeHtml(text) {
  * @param {HTMLElement} emptyState - 空状态元素
  */
 export function renderTaskList(container, tasks, emptyState) {
-    container.innerHTML = '';
+    const fragment = document.createDocumentFragment();
 
     if (tasks.length === 0) {
+        container.innerHTML = '';
         emptyState.style.display = 'block';
+        stopTimeFormatUpdate();
         return;
     }
 
@@ -89,8 +98,42 @@ export function renderTaskList(container, tasks, emptyState) {
 
     tasks.forEach(task => {
         const taskElement = createTaskElement(task);
-        container.appendChild(taskElement);
+        fragment.appendChild(taskElement);
     });
+
+    container.innerHTML = '';
+    container.appendChild(fragment);
+
+    startTimeFormatUpdate(container);
+}
+
+/**
+ * 启动时间格式化定时更新
+ * @param {HTMLElement} container - 任务列表容器
+ */
+function startTimeFormatUpdate(container) {
+    stopTimeFormatUpdate();
+    
+    timeFormatTimer = setInterval(() => {
+        const taskItems = container.querySelectorAll('.task-item');
+        taskItems.forEach(item => {
+            const createdAt = parseInt(item.dataset.createdAt, 10);
+            const timeEl = item.querySelector('.task-time');
+            if (timeEl && createdAt) {
+                timeEl.textContent = formatTime(createdAt);
+            }
+        });
+    }, TIME_FORMAT_INTERVAL);
+}
+
+/**
+ * 停止时间格式化定时更新
+ */
+function stopTimeFormatUpdate() {
+    if (timeFormatTimer !== null) {
+        clearInterval(timeFormatTimer);
+        timeFormatTimer = null;
+    }
 }
 
 /**
@@ -172,10 +215,16 @@ export function showToast(message, type = 'info') {
     toast.style.cssText = styles + (typeStyles[type] || typeStyles.info);
     document.body.appendChild(toast);
 
-    setTimeout(() => {
+    const removeTimer = setTimeout(() => {
         toast.style.animation = 'fadeOut 0.3s ease forwards';
-        setTimeout(() => toast.remove(), 300);
+        setTimeout(() => {
+            if (toast.parentNode) {
+                toast.remove();
+            }
+        }, 300);
     }, 2000);
+
+    toast.dataset.timerId = removeTimer;
 }
 
 /**
@@ -189,6 +238,21 @@ export function getDOMElements() {
         taskList: document.getElementById('taskList'),
         emptyState: document.getElementById('emptyState'),
         clearCompletedBtn: document.getElementById('clearCompletedBtn'),
-        filterButtons: document.querySelectorAll('.filter-btn')
+        filterButtonsContainer: document.getElementById('filterButtonsContainer')
     };
+}
+
+/**
+ * 清理资源（定时器等）
+ */
+export function cleanup() {
+    stopTimeFormatUpdate();
+    
+    const toasts = document.querySelectorAll('.toast');
+    toasts.forEach(toast => {
+        if (toast.dataset.timerId) {
+            clearTimeout(parseInt(toast.dataset.timerId, 10));
+        }
+        toast.remove();
+    });
 }

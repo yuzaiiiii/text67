@@ -1,23 +1,28 @@
 /**
  * 主应用模块
- * 负责应用初始化和事件处理
+ * 负责应用初始化、事件处理和资源管理
  * @module app
  */
 
 import * as todo from './todo.js';
 import * as ui from './ui.js';
 import * as storage from './storage.js';
+import * as testUtils from './testUtils.js';
 
 /**
  * @typedef {Object} AppState
  * @property {string} currentFilter - 当前筛选条件
  * @property {Object} elements - DOM元素引用
+ * @property {Map} eventBindings - 事件绑定记录（用于清理）
+ * @property {number|null} deleteTimer - 删除动画定时器ID
  */
 
 /** @type {AppState} */
 const appState = {
     currentFilter: 'all',
-    elements: null
+    elements: null,
+    eventBindings: new Map(),
+    deleteTimer: null
 };
 
 /**
@@ -31,22 +36,83 @@ function init() {
     appState.elements = ui.getDOMElements();
     bindEvents();
     renderFull();
+    
+    testUtils.exposeTestFunctions();
+    
+    window.addEventListener('beforeunload', handleBeforeUnload);
 }
 
 /**
- * 绑定事件监听器
+ * 绑定事件监听器（使用事件委托优化）
  */
 function bindEvents() {
-    const { addTaskForm, taskList, clearCompletedBtn, filterButtons } = appState.elements;
+    const { addTaskForm, taskList, clearCompletedBtn, filterButtonsContainer } = appState.elements;
 
-    addTaskForm.addEventListener('submit', handleAddTask);
-    taskList.addEventListener('change', handleToggleTask);
-    taskList.addEventListener('click', handleDeleteTask);
-    clearCompletedBtn.addEventListener('click', handleClearCompleted);
+    bindEvent(addTaskForm, 'submit', handleAddTask);
+    bindEvent(taskList, 'change', handleTaskListChange);
+    bindEvent(taskList, 'click', handleTaskListClick);
+    bindEvent(clearCompletedBtn, 'click', handleClearCompleted);
+    bindEvent(filterButtonsContainer, 'click', handleFilterClick);
+}
 
-    filterButtons.forEach(btn => {
-        btn.addEventListener('click', () => handleFilterChange(btn.dataset.filter));
+/**
+ * 绑定事件并记录到eventBindings
+ * @param {HTMLElement} element - DOM元素
+ * @param {string} eventType - 事件类型
+ * @param {Function} handler - 事件处理函数
+ */
+function bindEvent(element, eventType, handler) {
+    if (!element) return;
+    
+    element.addEventListener(eventType, handler);
+    
+    const key = `${eventType}-${handler.name}`;
+    appState.eventBindings.set(key, { element, eventType, handler });
+}
+
+/**
+ * 解绑所有记录的事件
+ */
+function unbindAllEvents() {
+    appState.eventBindings.forEach(({ element, eventType, handler }) => {
+        if (element) {
+            element.removeEventListener(eventType, handler);
+        }
     });
+    appState.eventBindings.clear();
+}
+
+/**
+ * 处理任务列表的change事件（事件委托）
+ * @param {Event} event - 事件对象
+ */
+function handleTaskListChange(event) {
+    const checkbox = event.target;
+    if (checkbox.type === 'checkbox') {
+        handleToggleTask(checkbox);
+    }
+}
+
+/**
+ * 处理任务列表的click事件（事件委托）
+ * @param {Event} event - 事件对象
+ */
+function handleTaskListClick(event) {
+    const deleteBtn = event.target.closest('.delete-btn');
+    if (deleteBtn) {
+        handleDeleteTask(deleteBtn);
+    }
+}
+
+/**
+ * 处理筛选按钮点击（事件委托）
+ * @param {Event} event - 事件对象
+ */
+function handleFilterClick(event) {
+    const filterBtn = event.target.closest('.filter-btn');
+    if (filterBtn && filterBtn.dataset.filter) {
+        handleFilterChange(filterBtn.dataset.filter);
+    }
 }
 
 /**
@@ -104,12 +170,9 @@ function handleAddTask(event) {
 
 /**
  * 处理切换任务完成状态
- * @param {Event} event - 复选框变化事件
+ * @param {HTMLInputElement} checkbox - 复选框元素
  */
-function handleToggleTask(event) {
-    const checkbox = event.target;
-    if (checkbox.type !== 'checkbox') return;
-
+function handleToggleTask(checkbox) {
     const taskItem = checkbox.closest('.task-item');
     if (!taskItem) return;
 
@@ -146,21 +209,24 @@ function updateSingleTaskItem(taskItem, task) {
 
 /**
  * 处理删除任务
- * @param {Event} event - 点击事件
+ * @param {HTMLElement} deleteBtn - 删除按钮元素
  */
-function handleDeleteTask(event) {
-    const deleteBtn = event.target.closest('.delete-btn');
-    if (!deleteBtn) return;
-
+function handleDeleteTask(deleteBtn) {
     const taskItem = deleteBtn.closest('.task-item');
     if (!taskItem) return;
 
     const taskId = taskItem.dataset.taskId;
     
+    if (appState.deleteTimer !== null) {
+        clearTimeout(appState.deleteTimer);
+    }
+    
     taskItem.classList.add('removing');
     
-    setTimeout(() => {
+    appState.deleteTimer = setTimeout(() => {
         const success = todo.deleteTask(taskId);
+        appState.deleteTimer = null;
+        
         if (success) {
             renderFull();
             ui.showToast('任务已删除', 'info');
@@ -200,6 +266,30 @@ function handleFilterChange(filter) {
     appState.currentFilter = filter;
     ui.updateFilterButtons(filter);
     renderTaskList();
+}
+
+/**
+ * 处理页面卸载前的清理
+ * @param {Event} event - beforeunload事件
+ */
+function handleBeforeUnload(event) {
+    cleanup();
+}
+
+/**
+ * 清理所有资源
+ */
+function cleanup() {
+    if (appState.deleteTimer !== null) {
+        clearTimeout(appState.deleteTimer);
+        appState.deleteTimer = null;
+    }
+
+    unbindAllEvents();
+
+    ui.cleanup();
+
+    window.removeEventListener('beforeunload', handleBeforeUnload);
 }
 
 /**
