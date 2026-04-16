@@ -11,46 +11,56 @@ SAMPLE_DATA = """日期,产品类别,销售额,销量,成本
 2025-01-07,食品饮料,6100,152,3050
 2025-01-08,电子产品,14200,28,8500"""
 
+CHART_CONFIG = {
+    'figsize': (10, 7),
+    'dpi': 150,
+    'facecolor': 'white',
+    'bbox_inches': 'tight',
+    'title_fontsize': 14,
+    'label_fontsize': 11,
+    'tick_fontsize': 10
+}
+
 COLORS = {
     'blue': '#4A90E2',
     'green': '#50C878',
     'red': '#FF6B6B',
-    'yellow': '#FFD93D',
-    'purple': '#9B59B6',
-    'orange': '#E67E22'
+    'yellow': '#FFD93D'
 }
 
-CHART_COLORS = [
-    COLORS['blue'],
-    COLORS['green'],
-    COLORS['red'],
-    COLORS['yellow']
-]
+CHART_COLORS = list(COLORS.values())
 
 FONT_CONFIG = {
     'font.sans-serif': ['SimHei', 'Microsoft YaHei', 'Arial Unicode MS'],
     'axes.unicode_minus': False
 }
 
-FIGURE_CONFIG = {
-    'dpi': 150,
-    'facecolor': 'white',
-    'bbox_inches': 'tight'
-}
-
-CHART_TITLES = {
-    'category_sales': '各产品类别销售额对比',
-    'trend': '销售额与利润趋势分析',
-    'volume_pie': '各产品类别销量占比',
-    'correlation': '销量与销售额相关性分析'
-}
-
-OUTPUT_FILES = {
-    'category_sales': 'chart_01_类别销售额对比.png',
-    'trend': 'chart_02_销售利润趋势.png',
-    'volume_pie': 'chart_03_销量占比饼图.png',
-    'correlation': 'chart_04_相关性分析.png'
-}
+CHARTS = [
+    {
+        'name': '类别销售额对比',
+        'type': 'bar',
+        'filename': 'chart_01_类别销售额对比.png',
+        'title': '各产品类别销售额对比'
+    },
+    {
+        'name': '销售利润趋势',
+        'type': 'line',
+        'filename': 'chart_02_销售利润趋势.png',
+        'title': '销售额与利润趋势分析'
+    },
+    {
+        'name': '销量占比饼图',
+        'type': 'pie',
+        'filename': 'chart_03_销量占比饼图.png',
+        'title': '各产品类别销量占比'
+    },
+    {
+        'name': '相关性分析',
+        'type': 'scatter',
+        'filename': 'chart_04_相关性分析.png',
+        'title': '销量与销售额相关性分析'
+    }
+]
 
 ANALYSIS_METRICS = {
     '销售额': ['sum', 'mean', 'max', 'min'],

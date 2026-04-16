@@ -1,13 +1,11 @@
 import matplotlib
 matplotlib.use('Agg')
 
-from data_loader import DataLoader
-from data_cleaner import DataCleaner
-from data_analyzer import DataAnalyzer
-from visualizer import Visualizer
-from config import OUTPUT_FILES
+from data_processor import DataProcessor
+from visualizer import ChartVisualizer
+from config import CHARTS
 
-def print_section_header(title, step=None):
+def print_header(title, step=None):
     print("\n" + "=" * 60)
     if step:
         print(f"【第{step}步】{title}")
@@ -15,161 +13,119 @@ def print_section_header(title, step=None):
         print(title)
     print("=" * 60)
 
-def print_section_subtitle(title):
+def print_subtitle(title):
     print("\n" + "-" * 60)
     print(f" {title}")
     print("-" * 60)
 
 def main():
-    print_section_header("数据分析全流程启动", step=None)
+    print_header("数据分析全流程启动")
     
     print("\n阶段一：数据准备")
     print("=" * 60)
     
-    print_section_header("数据读取", step=1)
-    loader = DataLoader()
-    df = loader.load_from_string()
+    print_header("数据读取与清洗", step=1)
     
-    print_section_subtitle("数据基本信息")
-    basic_info = loader.get_basic_info()
-    print(f"行数: {basic_info['行数']}")
-    print(f"列数: {basic_info['列数']}")
-    print(f"列名: {', '.join(basic_info['列名'])}")
+    processor = DataProcessor()
+    processor.load_data()
     
-    print_section_subtitle("数据预览 (前5行)")
-    print(loader.show_sample(5))
+    print_subtitle("数据预览")
+    print(f"  数据行数: {len(processor.get_dataframe())}")
+    print(f"  数据列数: {len(processor.get_dataframe().columns)}")
+    print(f"\n{processor.get_dataframe().head()}")
     
-    print_section_header("数据清洗", step=2)
-    cleaner = DataCleaner(df)
-    
-    cleaner.convert_dates()
-    cleaner.calculate_profit()
-    cleaner.check_missing_values()
-    cleaner.check_duplicates()
-    cleaner.validate_numeric_columns()
-    
-    print_section_subtitle("数据清洗报告")
-    cleaning_report = cleaner.get_cleaning_report()
-    for key, value in cleaning_report.items():
-        print(f"\n【{key}】")
-        if isinstance(value, dict):
-            for k, v in value.items():
-                print(f"  {k}: {v}")
-        else:
-            print(f"  {value}")
-    
-    print_section_subtitle("清洗后的数据类型")
-    data_types = cleaner.get_data_types()
-    for col, dtype in data_types.items():
-        print(f"  {col}: {dtype}")
-    
-    df_cleaned = cleaner.get_dataframe()
+    processor.clean_data()
     
     print("\n阶段二：数据分析")
     print("=" * 60)
     
-    print_section_header("核心分析", step=3)
+    print_header("核心分析", step=2)
     
-    analyzer = DataAnalyzer(df_cleaned)
-    
-    print_section_subtitle("基础统计信息")
-    basic_stats = analyzer.basic_statistics()
+    print_subtitle("基础统计")
+    basic_stats = processor.run_basic_analysis()
     print(basic_stats)
     
-    print_section_subtitle("各产品类别汇总分析")
-    category_stats = analyzer.category_analysis()
+    print_subtitle("类别汇总分析")
+    category_stats = processor.run_category_analysis()
     print(category_stats)
     
-    print_section_subtitle("相关性分析")
-    corr_matrix = analyzer.correlation_analysis()
+    print_subtitle("相关性分析")
+    corr_matrix = processor.run_correlation_analysis()
     print(corr_matrix)
     
-    print_section_subtitle("销售趋势分析")
-    trend_stats = analyzer.trend_analysis()
-    for key, value in trend_stats.items():
-        print(f"\n【{key}】")
+    print_subtitle("趋势分析")
+    trend_data = processor.run_trend_analysis()
+    for key, value in trend_data.items():
+        print(f"\n  {key}:")
         if isinstance(value, dict):
             for k, v in value.items():
-                print(f"  {k}: {v}")
-        else:
-            print(f"  {value}")
+                print(f"    {k}: {v}")
     
-    print_section_subtitle("分析结果摘要")
-    analysis_results = analyzer.get_analysis_results()
-    for key, value in analysis_results.items():
-        print(f"\n{key}:")
-        if isinstance(value, dict):
-            for k, v in value.items():
-                if not isinstance(v, dict):
-                    print(f"  {k}: {v}")
+    print_subtitle("分析结果摘要")
+    processor.print_summary()
     
     print("\n阶段三：可视化展示")
     print("=" * 60)
     
-    print_section_header("可视化展示", step=4)
+    print_header("生成图表", step=3)
     
-    visualizer = Visualizer(df_cleaned)
-    saved_charts = visualizer.generate_all_charts()
+    visualizer = ChartVisualizer(processor.get_dataframe())
+    saved_charts = visualizer.generate_all_charts(CHARTS)
     
-    print_section_subtitle("已生成的图表文件")
+    print_subtitle("已生成的图表")
     for i, chart in enumerate(saved_charts, 1):
         print(f"  {i}. {chart}")
     
     print("\n阶段四：结果输出")
     print("=" * 60)
     
-    print_section_header("结果输出", step=5)
+    print_header("分析结论", step=4)
     
-    print_section_subtitle("核心分析结论")
-    if '趋势分析' in analysis_results:
-        trend = analysis_results['趋势分析']
-        print(f"1. 数据覆盖期间: {trend['日期范围']['开始日期']} 至 {trend['日期范围']['结束日期']}")
-        print(f"2. 总销售额: {trend['汇总数据']['总销售额']:,.0f} 元")
-        print(f"3. 总销量: {trend['汇总数据']['总销量']} 件")
-        print(f"4. 总利润: {trend['汇总数据']['总利润']:,.0f} 元")
-        print(f"5. 平均毛利率: {trend['平均数据']['平均毛利率']:.2f}%")
+    results = processor.get_results()
     
-    if '类别分析' in analysis_results:
-        cat = analysis_results['类别分析']
-        print(f"\n6. 销售额最高的类别: {cat['销售额最高类别']} ({cat['销售额最高值']:,.0f}元)")
-        print(f"7. 销量最高的类别: {cat['销量最高类别']} ({cat['销量最高值']}件)")
-        print(f"8. 利润率最高的类别: {cat['利润率最高类别']} ({cat['利润率最高值']:.2f}%)")
+    if '趋势数据' in results:
+        t = results['趋势数据']
+        print(f"""
+  【数据概览】
+    日期范围: {t['日期范围']['开始']} 至 {t['日期范围']['结束']}
+    总销售额: {t['汇总']['总销售额']:,.0f} 元
+    总销量: {t['汇总']['总销量']} 件
+    总利润: {t['汇总']['总利润']:,.0f} 元
+    平均毛利率: {t['均值']['平均毛利率']}%
+""")
     
-    if '相关性分析' in analysis_results:
-        corr = analysis_results['相关性分析']
-        print("\n9. 相关性分析结论:")
-        print(f"   - 销售额与销量的相关系数: {corr['销售额与销量相关系数']:.4f} ({corr['销售额与销量相关性']})")
-        print(f"   - 销售额与利润的相关系数: {corr['销售额与利润相关系数']:.4f} ({corr['销售额与利润相关性']})")
+    if '类别汇总' in results:
+        c = results['类别汇总']
+        print(f"""
+  【类别排名】
+    销售额最高: {c['销售额最高']['类别']} ({c['销售额最高']['值']:,.0f}元)
+    销量最高: {c['销量最高']['类别']} ({c['销量最高']['值']}件)
+    利润率最高: {c['利润率最高']['类别']} ({c['利润率最高']['值']}%)
+""")
     
-    print_section_subtitle("可视化输出文件清单")
-    print(f"\n以下图表已单独保存为文件:")
-    print(f"  1. 类别销售额对比图: {OUTPUT_FILES['category_sales']}")
-    print(f"  2. 销售利润趋势图: {OUTPUT_FILES['trend']}")
-    print(f"  3. 销量占比饼图: {OUTPUT_FILES['volume_pie']}")
-    print(f"  4. 相关性分析散点图: {OUTPUT_FILES['correlation']}")
+    if '相关性解读' in results:
+        r = results['相关性解读']
+        print(f"""
+  【相关性分析】
+    销售额与销量: {r['销售额与销量']['系数']:.4f} ({r['销售额与销量']['解读']})
+    销售额与利润: {r['销售额与利润']['系数']:.4f} ({r['销售额与利润']['解读']})
+""")
     
-    print_section_subtitle("最终分析报告")
-    print(analyzer.get_summary_report())
+    print_subtitle("输出文件清单")
+    print("""
+  项目文件结构:
+  ├── main.py              # 主程序入口
+  ├── config.py            # 配置文件
+  ├── data_processor.py    # 数据处理模块（读取+清洗+分析）
+  ├── visualizer.py        # 可视化模块
+  └── 输出图表:
+""")
+    for chart in CHARTS:
+        print(f"      ├── {chart['filename']}")
     
     print("\n" + "=" * 60)
     print("数据分析全流程完成!")
     print("=" * 60)
-    
-    print("\n【项目文件结构】")
-    print("-" * 60)
-    print(f"""
-├── main.py              # 主程序入口
-├── config.py            # 配置文件（数据、样式、颜色等）
-├── data_loader.py       # 数据读取模块
-├── data_cleaner.py      # 数据清洗模块
-├── data_analyzer.py     # 数据分析模块
-├── visualizer.py        # 可视化模块
-└── 输出文件:
-    ├── {OUTPUT_FILES['category_sales']}
-    ├── {OUTPUT_FILES['trend']}
-    ├── {OUTPUT_FILES['volume_pie']}
-    └── {OUTPUT_FILES['correlation']}
-""")
 
 if __name__ == "__main__":
     main()
