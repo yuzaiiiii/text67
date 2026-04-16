@@ -1,313 +1,212 @@
 # -*- coding: utf-8 -*-
 """
-主执行脚本 (Main Execution Script)
+主执行脚本 - 简化版
 
-职责：
-- 整合所有模块，执行完整的数据分析流程
-- 协调各模块之间的数据流转
-- 提供统一的执行入口
-- 处理异常和错误
+销售数据分析系统
+技术栈: pandas + matplotlib
 
-流程说明：
-1. 数据加载与清洗 → data_loader.py
-2. 数据转换与特征工程 → transformer.py
-3. 数据分析 → analyzer 包
-4. 可视化展示 → visualization.py
-5. 数据持久化 → exporter 包
-
-与其他模块的关系：
-- 上游：用户调用
-- 下游：所有功能模块
+功能：
+1. 数据读取与清洗
+2. 特征工程
+3. 数据分析（统计、类别、相关性、时间序列、洞察）
+4. 可视化（柱状图、折线图、饼图）
+5. 数据持久化
 """
 
+import pandas as pd
+import numpy as np
 import os
-import sys
 from datetime import datetime
 
-# 确保当前目录在Python路径中
-current_dir = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, current_dir)
 
-# 导入各模块
-from config import OUTPUT_DIR
-
-# 数据加载与清洗
-from data_loader import load_and_clean_data
-
-# 数据转换与特征工程
-from transformer import (
-    convert_date_types,
-    calculate_derived_features,
-    apply_full_transformation_pipeline
-)
-
-# 数据分析
-from analyzer.basic_stats import print_basic_stats_report
-from analyzer.category_analyzer import print_category_analysis_report
-from analyzer.correlation_analyzer import print_correlation_report
-from analyzer.time_series_analyzer import print_time_series_report
-from analyzer.insights import print_insights_report, generate_key_insights
-
-# 可视化
-from visualization import generate_all_charts
-
-# 数据持久化
-from exporter.data_exporter import (
-    save_processed_data,
-    ensure_output_directory
-)
-from exporter.report_generator import (
-    generate_analysis_report,
-    save_report_to_file
-)
-
-
-def print_header(title: str = "销售数据分析系统"):
+def load_and_clean_data(file_path, encoding='utf-8-sig'):
     """
-    打印程序头部信息
+    加载并清洗数据
+    """
+    print("\n" + "=" * 50)
+    print("【数据加载与清洗】")
+    print("=" * 50)
     
-    参数：
-    :param title: 程序标题
-    """
-    print("\n" + "="*70)
-    print(f"{title:^70}")
-    print("="*70)
-    print(f"工作目录: {current_dir}")
-    print(f"开始时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-    print("="*70)
-
-
-def print_footer():
-    """
-    打印程序尾部信息
-    """
-    print("\n" + "="*70)
-    print("数据分析流程完成！")
-    print(f"结束时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
-    print("="*70)
-
-
-def print_section_header(section_name: str, step_num: int = None):
-    """
-    打印分段头部
+    if not os.path.exists(file_path):
+        print(f"错误: 文件不存在: {file_path}")
+        return None
     
-    参数：
-    :param section_name: 分段名称
-    :param step_num: 步骤编号
-    """
-    print("\n" + "-"*70)
-    if step_num:
-        print(f"【步骤 {step_num}】{section_name}")
+    # 读取数据
+    df = pd.read_csv(file_path, encoding=encoding)
+    print(f"加载成功: {len(df)} 条记录, {len(df.columns)} 个字段")
+    
+    # 检查缺失值
+    missing = df.isnull().sum().sum()
+    if missing > 0:
+        print(f"发现 {missing} 个缺失值，已删除")
+        df = df.dropna()
     else:
-        print(f"【{section_name}】")
-    print("-"*70)
+        print("未发现缺失值")
+    
+    # 检查重复值
+    duplicates = df.duplicated().sum()
+    if duplicates > 0:
+        print(f"发现 {duplicates} 条重复记录，已删除")
+        df = df.drop_duplicates()
+    else:
+        print("未发现重复值")
+    
+    return df
+
+
+def feature_engineering(df):
+    """
+    特征工程：计算衍生字段
+    """
+    print("\n" + "=" * 50)
+    print("【特征工程】")
+    print("=" * 50)
+    
+    df = df.copy()
+    
+    # 日期转换
+    if '日期' in df.columns:
+        df['日期'] = pd.to_datetime(df['日期'], errors='coerce')
+    
+    # 计算利润、利润率、单价
+    required = ['销售额', '销量', '成本']
+    if all(col in df.columns for col in required):
+        df['利润'] = df['销售额'] - df['成本']
+        df['利润率'] = np.where(
+            df['销售额'] != 0,
+            (df['利润'] / df['销售额']) * 100,
+            0
+        )
+        df['单价'] = np.where(
+            df['销量'] != 0,
+            df['销售额'] / df['销量'],
+            0
+        )
+        print("计算衍生字段: 利润、利润率、单价")
+    
+    # 计算环比和累计
+    if '日期' in df.columns and '销售额' in df.columns:
+        df = df.sort_values(by='日期').reset_index(drop=True)
+        df['销售额环比'] = df['销售额'].pct_change() * 100
+        df['销售额累计'] = df['销售额'].cumsum()
+        print("计算时间序列特征: 销售额环比、销售额累计")
+    
+    print(f"\n特征工程完成，新增字段: {[c for c in df.columns if c not in ['日期', '产品类别', '销售额', '销量', '成本']]}")
+    
+    return df
+
+
+def run_analysis(df):
+    """
+    执行所有分析
+    """
+    from analysis import run_all_analysis
+    return run_all_analysis(df)
+
+
+def generate_visualizations(df, output_dir='output', show=False):
+    """
+    生成可视化图表
+    """
+    from visualization import generate_all_charts
+    return generate_all_charts(df, output_dir, show)
+
+
+def save_results(df, analysis_results, output_dir='output'):
+    """
+    保存结果
+    """
+    from exporter import save_data, generate_report, save_report, generate_summary
+    
+    print("\n" + "=" * 50)
+    print("【结果输出】")
+    print("=" * 50)
+    
+    output_files = {}
+    
+    # 保存数据
+    print("\n保存处理后的数据...")
+    data_path = save_data(df, output_dir, 'processed_data')
+    if data_path:
+        output_files['处理后的数据'] = data_path
+    
+    # 生成并保存完整报告
+    print("\n生成分析报告...")
+    report = generate_report(df, analysis_results)
+    report_path = save_report(report, output_dir, 'analysis_report')
+    if report_path:
+        output_files['详细分析报告'] = report_path
+    
+    # 生成并保存摘要
+    print("\n生成报告摘要...")
+    summary = generate_summary(df, analysis_results)
+    summary_path = save_report(summary, output_dir, 'analysis_summary')
+    if summary_path:
+        output_files['报告摘要'] = summary_path
+    
+    return output_files
 
 
 def main():
     """
-    主函数：执行完整的数据分析流程
-    
-    流程：
-    1. 数据加载与清洗
-    2. 数据转换与特征工程
-    3. 核心数据分析
-    4. 可视化展示
-    5. 结果输出与持久化
+    主函数
     """
-    # ========== 初始化 ==========
-    print_header()
+    print("\n" + "=" * 60)
+    print("销售数据分析系统".center(60))
+    print("=" * 60)
+    print(f"工作目录: {os.getcwd()}")
+    print(f"开始时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print("=" * 60)
+    
+    # 配置
+    data_file = 'data.csv'
+    output_dir = 'output'
     
     # 确保输出目录存在
-    output_dir = os.path.join(current_dir, OUTPUT_DIR)
-    ensure_output_directory(output_dir)
+    os.makedirs(output_dir, exist_ok=True)
     
-    # 数据文件路径
-    data_file = os.path.join(current_dir, 'data.csv')
-    
-    # 检查数据文件是否存在
-    if not os.path.exists(data_file):
-        print(f"\n错误: 数据文件不存在: {data_file}")
-        print("请确保 data.csv 文件位于当前目录下")
+    # 步骤1: 数据加载与清洗
+    df = load_and_clean_data(data_file)
+    if df is None:
         return
     
-    # ========== 步骤1: 数据加载与清洗 ==========
-    print_section_header("数据加载与清洗", 1)
+    # 步骤2: 特征工程
+    df = feature_engineering(df)
     
-    try:
-        # 使用一站式加载和清洗函数
-        df, load_result = load_and_clean_data(data_file)
-        
-        if df is None or not load_result.get('success'):
-            print("\n错误: 数据加载和清洗失败")
-            return
-        
-        print(f"\n数据加载成功，共 {len(df)} 条记录")
-        
-    except Exception as e:
-        print(f"\n数据加载阶段出错: {e}")
-        import traceback
-        traceback.print_exc()
-        return
+    # 显示数据预览
+    print("\n数据预览（前5行）:")
+    print(df.head().to_string())
     
-    # ========== 步骤2: 数据转换与特征工程 ==========
-    print_section_header("数据转换与特征工程", 2)
+    # 步骤3: 数据分析
+    analysis_results = run_analysis(df)
     
-    try:
-        # 应用完整的数据转换流水线
-        df_transformed = apply_full_transformation_pipeline(df)
-        
-        print("\n数据转换完成！")
-        print(f"新增字段: 利润、利润率、单价、销售额环比、销售额累计")
-        
-        # 显示转换后的数据预览
-        print("\n转换后的数据预览（前5行）:")
-        print(df_transformed.head().to_string())
-        
-    except Exception as e:
-        print(f"\n数据转换阶段出错: {e}")
-        import traceback
-        traceback.print_exc()
-        return
+    # 步骤4: 可视化
+    chart_paths = generate_visualizations(df, output_dir, show=False)
     
-    # ========== 步骤3: 核心数据分析 ==========
-    print_section_header("核心数据分析", 3)
+    # 步骤5: 结果保存
+    output_files = save_results(df, analysis_results, output_dir)
     
-    analysis_results = {}
+    # 显示输出文件汇总
+    print("\n" + "-" * 50)
+    print("【输出文件汇总】")
+    print("-" * 50)
     
-    try:
-        # 3.1 基本统计分析
-        print_section_header("基本统计分析")
-        basic_stats = print_basic_stats_report(df_transformed)
-        analysis_results['basic_stats'] = basic_stats
-        
-        # 3.2 产品类别分析
-        print_section_header("产品类别分析")
-        category_stats = print_category_analysis_report(df_transformed)
-        analysis_results['category_stats'] = category_stats
-        
-        # 3.3 相关性分析
-        print_section_header("相关性分析")
-        corr_matrix, high_corr_pairs = print_correlation_report(df_transformed)
-        analysis_results['correlation'] = corr_matrix
-        analysis_results['high_corr_pairs'] = high_corr_pairs
-        
-        # 3.4 时间序列分析
-        print_section_header("时间序列分析")
-        time_series_result = print_time_series_report(df_transformed)
-        analysis_results['time_series'] = time_series_result
-        
-        # 3.5 数据洞察
-        print_section_header("数据洞察与建议")
-        insights = print_insights_report(df_transformed)
-        analysis_results['insights'] = insights
-        
-    except Exception as e:
-        print(f"\n数据分析阶段出错: {e}")
-        import traceback
-        traceback.print_exc()
+    for desc, path in output_files.items():
+        print(f"  [OK] {desc}:")
+        print(f"    {path}")
     
-    # ========== 步骤4: 可视化展示 ==========
-    print_section_header("可视化展示", 4)
+    if chart_paths:
+        print(f"\n  [OK] 图表文件:")
+        for name, path in chart_paths.items():
+            print(f"    {path}")
     
-    # 初始化图表路径变量，避免作用域问题
-    chart_paths = None
+    print("\n" + "=" * 60)
+    print("数据分析完成！".center(60))
+    print(f"结束时间: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
+    print("=" * 60)
     
-    try:
-        # 生成所有图表
-        print("\n正在生成可视化图表...")
-        
-        # 设置是否显示图表（在非交互式环境中建议设为 False）
-        show_plots = False  # 改为 True 可以在运行时显示图表窗口
-        
-        chart_paths = generate_all_charts(
-            df_transformed,
-            output_dir=output_dir,
-            show_plots=show_plots
-        )
-        
-        if chart_paths:
-            print(f"\n已生成 {len(chart_paths)} 个图表:")
-            for chart_name, chart_path in chart_paths.items():
-                print(f"  - {chart_name}: {chart_path}")
-                
-    except Exception as e:
-        print(f"\n可视化生成阶段出错: {e}")
-        import traceback
-        traceback.print_exc()
-    
-    # ========== 步骤5: 结果输出与持久化 ==========
-    print_section_header("结果输出与持久化", 5)
-    
-    try:
-        # 5.1 保存处理后的数据
-        print("\n保存处理后的数据...")
-        data_path = save_processed_data(
-            df_transformed,
-            output_dir=output_dir,
-            filename='processed_data'
-        )
-        if data_path:
-            print(f"处理后的数据已保存至: {data_path}")
-        
-        # 5.2 生成并保存分析报告
-        print("\n生成分析报告...")
-        report_content = generate_analysis_report(
-            df_transformed,
-            analysis_results=analysis_results,
-            report_title="销售数据分析报告"
-        )
-        
-        report_path = os.path.join(output_dir, 'analysis_report.txt')
-        if save_report_to_file(report_content, report_path):
-            print(f"详细分析报告已保存至: {report_path}")
-        
-        # 5.3 生成精简版报告摘要
-        print("\n生成报告摘要...")
-        from exporter.report_generator import create_report_summary
-        summary_content = create_report_summary(df_transformed, analysis_results)
-        
-        summary_path = os.path.join(output_dir, 'analysis_summary.txt')
-        if save_report_to_file(summary_content, summary_path):
-            print(f"报告摘要已保存至: {summary_path}")
-        
-        # 5.4 显示输出文件汇总
-        print("\n" + "-"*70)
-        print("【输出文件汇总】")
-        print("-"*70)
-        
-        output_files = {
-            '处理后的数据': data_path,
-            '详细分析报告': report_path,
-            '报告摘要': summary_path,
-        }
-        
-        # 添加图表文件
-        if chart_paths:
-            for chart_name, chart_path in chart_paths.items():
-                output_files[f'图表 - {chart_name}'] = chart_path
-        
-        for desc, path in output_files.items():
-            if path:
-                print(f"  ✓ {desc}:")
-                print(f"    {path}")
-        
-    except Exception as e:
-        print(f"\n结果输出阶段出错: {e}")
-        import traceback
-        traceback.print_exc()
-    
-    # ========== 完成 ==========
-    print_footer()
-    
-    # 返回处理后的数据，便于交互式使用
-    return df_transformed, analysis_results
+    return df, analysis_results
 
 
-if __name__ == "__main__":
-    # 执行主流程
-    result = main()
-    
-    # 如果是交互式运行，可以通过 result 访问数据
-    if result:
-        df_final, analysis = result
-        print(f"\n提示: 可以通过 df_final 访问处理后的数据，通过 analysis 访问分析结果")
+if __name__ == '__main__':
+    main()
