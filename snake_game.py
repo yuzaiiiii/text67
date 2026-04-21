@@ -1,18 +1,14 @@
 # -*- coding: utf-8 -*-
 """
-经典贪吃蛇游戏 - 优化版
-功能特性：
-- 图形化菜单界面
-- 可视化难度选择
-- 精美的蛇和食物造型
-- 完善的暂停和确认对话框
-- 平滑动画和渐变效果
+经典贪吃蛇游戏
+功能：方向控制、分数统计、难度调节、暂停/重启
 """
 
 import pygame
 import random
 import sys
 import math
+import os
 
 pygame.init()
 
@@ -39,22 +35,84 @@ WIDTH = 900
 HEIGHT = 700
 GRID_WIDTH = WIDTH // BLOCK_SIZE
 GRID_HEIGHT = HEIGHT // BLOCK_SIZE
+FPS = 60
 
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
-pygame.display.set_caption('贪吃蛇游戏 - 优化版')
+pygame.display.set_caption('贪吃蛇游戏')
 
 clock = pygame.time.Clock()
 
-try:
-    font_title = pygame.font.Font("C:/Windows/Fonts/simhei.ttf", 48)
-    font_large = pygame.font.Font("C:/Windows/Fonts/simhei.ttf", 36)
-    font_medium = pygame.font.Font("C:/Windows/Fonts/simhei.ttf", 28)
-    font_small = pygame.font.Font("C:/Windows/Fonts/simhei.ttf", 20)
-except:
-    font_title = pygame.font.SysFont('microsoftyaheimicrosoftyaheiui', 48)
-    font_large = pygame.font.SysFont('microsoftyaheimicrosoftyaheiui', 36)
-    font_medium = pygame.font.SysFont('microsoftyaheimicrosoftyaheiui', 28)
-    font_small = pygame.font.SysFont('microsoftyaheimicrosoftyaheiui', 20)
+font_names = ['microsoftyaheimicrosoftyaheiui', 'simhei', 'simsun', 'microsoftyahei', 'arial']
+font_title = None
+font_large = None
+font_medium = None
+font_small = None
+
+for font_name in font_names:
+    try:
+        font_title = pygame.font.SysFont(font_name, 48)
+        font_large = pygame.font.SysFont(font_name, 36)
+        font_medium = pygame.font.SysFont(font_name, 28)
+        font_small = pygame.font.SysFont(font_name, 20)
+        test = font_title.render("测试", True, WHITE)
+        break
+    except:
+        continue
+
+if font_title is None:
+    font_title = pygame.font.Font(None, 48)
+    font_large = pygame.font.Font(None, 36)
+    font_medium = pygame.font.Font(None, 28)
+    font_small = pygame.font.Font(None, 20)
+
+DIFFICULTY_CONFIG = {
+    1: {'name': '初级', 'move_interval': 15, 'color': GREEN, 'desc': '适合新手'},
+    2: {'name': '中级', 'move_interval': 10, 'color': YELLOW, 'desc': '标准难度'},
+    3: {'name': '高级', 'move_interval': 6, 'color': ORANGE, 'desc': '需要快速反应'},
+    4: {'name': '专家级', 'move_interval': 3, 'color': RED, 'desc': '极限挑战'}
+}
+
+SCORE_FILE = "snake_score.dat"
+
+def save_high_score(score):
+    try:
+        with open(SCORE_FILE, "w") as f:
+            f.write(str(score))
+    except:
+        pass
+
+def load_high_score():
+    try:
+        if os.path.exists(SCORE_FILE):
+            with open(SCORE_FILE, "r") as f:
+                return int(f.read().strip())
+    except:
+        pass
+    return 0
+
+def draw_text(surface, text, font, color, x, y, center=True):
+    text_surface = font.render(text, True, color)
+    text_rect = text_surface.get_rect()
+    if center:
+        text_rect.center = (x, y)
+    else:
+        text_rect.topleft = (x, y)
+    surface.blit(text_surface, text_rect)
+    return text_rect
+
+def draw_gradient_bg(surface, start_color, end_color):
+    height = surface.get_height()
+    for y in range(height):
+        r = int(start_color[0] + (end_color[0] - start_color[0]) * (y / height))
+        g = int(start_color[1] + (end_color[1] - start_color[1]) * (y / height))
+        b = int(start_color[2] + (end_color[2] - start_color[2]) * (y / height))
+        pygame.draw.line(surface, (r, g, b), (0, y), (surface.get_width(), y))
+
+def draw_grid(surface):
+    for x in range(0, WIDTH, BLOCK_SIZE):
+        pygame.draw.line(surface, (40, 40, 40), (x, 0), (x, HEIGHT))
+    for y in range(0, HEIGHT, BLOCK_SIZE):
+        pygame.draw.line(surface, (40, 40, 40), (0, y), (WIDTH, y))
 
 class Button:
     def __init__(self, x, y, width, height, text, color, hover_color, text_color=WHITE):
@@ -64,65 +122,19 @@ class Button:
         self.hover_color = hover_color
         self.text_color = text_color
         self.hovered = False
-        self.border_radius = 15
 
     def draw(self, surface):
-        current_color = self.hover_color if self.hovered else self.color
-        
-        pygame.draw.rect(surface, current_color, self.rect, border_radius=self.border_radius)
-        
-        border_color = LIGHT_GRAY if self.hovered else GRAY
-        pygame.draw.rect(surface, border_color, self.rect, 3, border_radius=self.border_radius)
-        
-        if self.hovered:
-            shadow_rect = self.rect.copy()
-            shadow_rect.y += 3
-            pygame.draw.rect(surface, (0, 0, 0, 50), shadow_rect, border_radius=self.border_radius)
-            surface.blit(surface, (0, 0), special_flags=pygame.BLEND_RGBA_ADD)
-        
-        text_surf = font_medium.render(self.text, True, self.text_color)
-        text_rect = text_surf.get_rect(center=self.rect.center)
-        surface.blit(text_surf, text_rect)
+        color = self.hover_color if self.hovered else self.color
+        pygame.draw.rect(surface, color, self.rect, border_radius=10)
+        pygame.draw.rect(surface, WHITE, self.rect, 2, border_radius=10)
+        draw_text(surface, self.text, font_medium, self.text_color, 
+                 self.rect.centerx, self.rect.centery)
 
-    def check_hover(self, mouse_pos):
+    def update(self, mouse_pos):
         self.hovered = self.rect.collidepoint(mouse_pos)
-        return self.hovered
 
-    def is_clicked(self, mouse_pos, mouse_clicked):
-        if self.rect.collidepoint(mouse_pos) and mouse_clicked:
-            return True
-        return False
-
-class Particle:
-    def __init__(self, x, y, color, lifespan=30):
-        self.x = x
-        self.y = y
-        self.color = color
-        self.lifespan = lifespan
-        self.max_lifespan = lifespan
-        self.vx = random.uniform(-3, 3)
-        self.vy = random.uniform(-3, 3)
-        self.size = random.randint(3, 8)
-
-    def update(self):
-        self.x += self.vx
-        self.y += self.vy
-        self.lifespan -= 1
-        self.vx *= 0.95
-        self.vy *= 0.95
-
-    def draw(self, surface):
-        alpha = int(255 * (self.lifespan / self.max_lifespan))
-        temp_surface = pygame.Surface((self.size * 2, self.size * 2), pygame.SRCALPHA)
-        
-        color_with_alpha = (*self.color[:3], alpha)
-        pygame.draw.circle(temp_surface, color_with_alpha, 
-                          (self.size, self.size), self.size)
-        
-        surface.blit(temp_surface, (int(self.x - self.size), int(self.y - self.size)))
-
-    def is_dead(self):
-        return self.lifespan <= 0
+    def is_clicked(self, mouse_pos, mouse_pressed):
+        return self.rect.collidepoint(mouse_pos) and mouse_pressed
 
 class Snake:
     def __init__(self):
@@ -136,8 +148,7 @@ class Snake:
         self.direction = (BLOCK_SIZE, 0)
         self.next_direction = (BLOCK_SIZE, 0)
         self.grow = False
-        self.animation_frame = 0
-        self.head_angle = 0
+        self.anim_frame = 0
 
     def move(self):
         self.direction = self.next_direction
@@ -151,12 +162,11 @@ class Snake:
         else:
             self.body = [new_head] + self.body[:-1]
         
-        self.animation_frame = (self.animation_frame + 1) % 60
+        self.anim_frame = (self.anim_frame + 1) % 60
 
-    def change_direction(self, new_dir):
+    def change_dir(self, new_dir):
         dir_x, dir_y = self.direction
         new_dir_x, new_dir_y = new_dir
-
         if (new_dir_x != -dir_x) or (new_dir_y != -dir_y):
             self.next_direction = new_dir
 
@@ -165,124 +175,65 @@ class Snake:
 
     def check_collision(self):
         head = self.get_head()
-
         if head[0] < 0 or head[0] >= WIDTH or head[1] < 0 or head[1] >= HEIGHT:
             return True
-
         if head in self.body[1:]:
             return True
-
         return False
 
     def draw(self, surface):
-        body_length = len(self.body)
-        
-        for i in range(body_length - 1, -1, -1):
+        for i in range(len(self.body) - 1, -1, -1):
             block = self.body[i]
+            x, y = block
             
             if i == 0:
-                self._draw_head(surface, block)
-            elif i == body_length - 1:
-                self._draw_tail(surface, block, i)
+                self._draw_head(surface, x, y)
+            elif i == len(self.body) - 1:
+                self._draw_tail(surface, x, y)
             else:
-                self._draw_body_segment(surface, block, i, body_length)
+                progress = i / len(self.body)
+                color = (
+                    int(GREEN[0] * (0.7 + progress * 0.3)),
+                    int(GREEN[1] * (0.7 + progress * 0.3)),
+                    int(GREEN[2] * (0.7 + progress * 0.3))
+                )
+                pygame.draw.rect(surface, color, (x + 3, y + 3, BLOCK_SIZE - 6, BLOCK_SIZE - 6), border_radius=5)
+                pygame.draw.rect(surface, LIGHT_GREEN, (x + 6, y + 6, BLOCK_SIZE - 12, BLOCK_SIZE - 12), border_radius=3)
 
-    def _draw_head(self, surface, block):
-        x, y = block
+    def _draw_head(self, surface, x, y):
+        pygame.draw.rect(surface, GREEN, (x + 2, y + 2, BLOCK_SIZE - 4, BLOCK_SIZE - 4), border_radius=8)
+        pygame.draw.rect(surface, LIGHT_GREEN, (x + 5, y + 5, BLOCK_SIZE - 10, BLOCK_SIZE - 10), border_radius=5)
         
-        head_color = GREEN
-        if self.direction == (BLOCK_SIZE, 0):
-            self.head_angle = 0
-        elif self.direction == (-BLOCK_SIZE, 0):
-            self.head_angle = 180
-        elif self.direction == (0, -BLOCK_SIZE):
-            self.head_angle = 270
-        else:
-            self.head_angle = 90
-        
-        head_rect = pygame.Rect(x + 2, y + 2, BLOCK_SIZE - 4, BLOCK_SIZE - 4)
-        pygame.draw.rect(surface, head_color, head_rect, border_radius=8)
-        
-        inner_rect = pygame.Rect(x + 5, y + 5, BLOCK_SIZE - 10, BLOCK_SIZE - 10)
-        pygame.draw.rect(surface, LIGHT_GREEN, inner_rect, border_radius=5)
-        
-        eye_offset = self.animation_frame % 20
-        eye_blink = eye_offset < 2
+        eye_blink = self.anim_frame % 20 < 2
         
         if self.direction == (BLOCK_SIZE, 0):
-            eye1_x = x + BLOCK_SIZE * 0.7
-            eye1_y = y + BLOCK_SIZE * 0.3
-            eye2_x = x + BLOCK_SIZE * 0.7
-            eye2_y = y + BLOCK_SIZE * 0.7
+            eye1_pos = (x + BLOCK_SIZE * 0.7, y + BLOCK_SIZE * 0.3)
+            eye2_pos = (x + BLOCK_SIZE * 0.7, y + BLOCK_SIZE * 0.7)
         elif self.direction == (-BLOCK_SIZE, 0):
-            eye1_x = x + BLOCK_SIZE * 0.3
-            eye1_y = y + BLOCK_SIZE * 0.3
-            eye2_x = x + BLOCK_SIZE * 0.3
-            eye2_y = y + BLOCK_SIZE * 0.7
+            eye1_pos = (x + BLOCK_SIZE * 0.3, y + BLOCK_SIZE * 0.3)
+            eye2_pos = (x + BLOCK_SIZE * 0.3, y + BLOCK_SIZE * 0.7)
         elif self.direction == (0, -BLOCK_SIZE):
-            eye1_x = x + BLOCK_SIZE * 0.3
-            eye1_y = y + BLOCK_SIZE * 0.3
-            eye2_x = x + BLOCK_SIZE * 0.7
-            eye2_y = y + BLOCK_SIZE * 0.3
+            eye1_pos = (x + BLOCK_SIZE * 0.3, y + BLOCK_SIZE * 0.3)
+            eye2_pos = (x + BLOCK_SIZE * 0.7, y + BLOCK_SIZE * 0.3)
         else:
-            eye1_x = x + BLOCK_SIZE * 0.3
-            eye1_y = y + BLOCK_SIZE * 0.7
-            eye2_x = x + BLOCK_SIZE * 0.7
-            eye2_y = y + BLOCK_SIZE * 0.7
+            eye1_pos = (x + BLOCK_SIZE * 0.3, y + BLOCK_SIZE * 0.7)
+            eye2_pos = (x + BLOCK_SIZE * 0.7, y + BLOCK_SIZE * 0.7)
         
         if not eye_blink:
-            pygame.draw.circle(surface, WHITE, (int(eye1_x), int(eye1_y)), 5)
-            pygame.draw.circle(surface, WHITE, (int(eye2_x), int(eye2_y)), 5)
-            pygame.draw.circle(surface, BLACK, (int(eye1_x + 1), int(eye1_y)), 3)
-            pygame.draw.circle(surface, BLACK, (int(eye2_x + 1), int(eye2_y)), 3)
+            for ex, ey in [eye1_pos, eye2_pos]:
+                pygame.draw.circle(surface, WHITE, (int(ex), int(ey)), 5)
+                pygame.draw.circle(surface, BLACK, (int(ex + 1), int(ey)), 3)
         else:
-            pygame.draw.line(surface, BLACK, 
-                           (int(eye1_x - 4), int(eye1_y)), 
-                           (int(eye1_x + 4), int(eye1_y)), 2)
-            pygame.draw.line(surface, BLACK, 
-                           (int(eye2_x - 4), int(eye2_y)), 
-                           (int(eye2_x + 4), int(eye2_y)), 2)
+            for ex, ey in [eye1_pos, eye2_pos]:
+                pygame.draw.line(surface, BLACK, (int(ex - 4), int(ey)), (int(ex + 4), int(ey)), 2)
 
-    def _draw_body_segment(self, surface, block, index, total_length):
-        x, y = block
-        
-        progress = index / total_length
-        r = int(GREEN[0] * (0.7 + progress * 0.3))
-        g = int(GREEN[1] * (0.7 + progress * 0.3))
-        b = int(GREEN[2] * (0.7 + progress * 0.3))
-        segment_color = (min(r, 255), min(g, 255), min(b, 255))
-        
-        body_rect = pygame.Rect(x + 3, y + 3, BLOCK_SIZE - 6, BLOCK_SIZE - 6)
-        pygame.draw.rect(surface, segment_color, body_rect, border_radius=6)
-        
-        inner_rect = pygame.Rect(x + 6, y + 6, BLOCK_SIZE - 12, BLOCK_SIZE - 12)
-        pygame.draw.rect(surface, (100, 220, 100), inner_rect, border_radius=4)
-        
-        pattern_rect = pygame.Rect(x + 10, y + 10, BLOCK_SIZE - 20, BLOCK_SIZE - 20)
-        pygame.draw.rect(surface, (50, 180, 50), pattern_rect, border_radius=3)
-
-    def _draw_tail(self, surface, block, index):
-        x, y = block
-        
-        prev_block = self.body[index - 1] if len(self.body) > 1 else block
-        dx = prev_block[0] - x
-        dy = prev_block[1] - y
-        
-        tail_rect = pygame.Rect(x + 4, y + 4, BLOCK_SIZE - 8, BLOCK_SIZE - 8)
-        pygame.draw.rect(surface, DARK_GREEN, tail_rect, border_radius=5)
-        
-        tip_x = x + BLOCK_SIZE // 2 + dx // 4
-        tip_y = y + BLOCK_SIZE // 2 + dy // 4
-        pygame.draw.circle(surface, (0, 100, 0), (int(tip_x), int(tip_y)), 4)
+    def _draw_tail(self, surface, x, y):
+        pygame.draw.rect(surface, DARK_GREEN, (x + 4, y + 4, BLOCK_SIZE - 8, BLOCK_SIZE - 8), border_radius=4)
 
 class Food:
     def __init__(self, snake_body=None):
-        if snake_body:
-            self.position = self.generate_position(snake_body)
-        else:
-            self.position = self.generate_position()
-        self.animation_frame = 0
-        self.pulse_size = 0
+        self.position = self._generate_pos(snake_body) if snake_body else self._generate_pos()
+        self.anim_frame = 0
         self.food_type = random.choice(['normal', 'golden', 'special'])
         
         if self.food_type == 'golden':
@@ -295,24 +246,19 @@ class Food:
             self.color = RED
             self.points = 10
 
-    def generate_position(self, snake_body=[]):
+    def _generate_pos(self, snake_body=[]):
         while True:
-            grid_x = random.randint(1, GRID_WIDTH - 2)
-            grid_y = random.randint(1, GRID_HEIGHT - 2)
-            x = grid_x * BLOCK_SIZE
-            y = grid_y * BLOCK_SIZE
-
+            x = random.randint(1, GRID_WIDTH - 2) * BLOCK_SIZE
+            y = random.randint(1, GRID_HEIGHT - 2) * BLOCK_SIZE
             if (x, y) not in snake_body:
                 return (x, y)
 
     def regenerate(self, snake_body):
-        self.position = self.generate_position(snake_body)
-        self.animation_frame = 0
-        self.food_type = random.choices(
-            ['normal', 'golden', 'special'],
-            weights=[70, 10, 20],
-            k=1
-        )[0]
+        self.position = self._generate_pos(snake_body)
+        self.anim_frame = 0
+        types = ['normal', 'golden', 'special']
+        weights = [70, 10, 20]
+        self.food_type = random.choices(types, weights=weights, k=1)[0]
         
         if self.food_type == 'golden':
             self.color = GOLD
@@ -325,143 +271,91 @@ class Food:
             self.points = 10
 
     def update(self):
-        self.animation_frame += 1
-        self.pulse_size = abs(math.sin(self.animation_frame * 0.1)) * 3
+        self.anim_frame += 1
 
     def draw(self, surface):
         x, y = self.position
-        center_x = x + BLOCK_SIZE // 2
-        center_y = y + BLOCK_SIZE // 2
+        pulse = abs(math.sin(self.anim_frame * 0.1)) * 3
         
-        self._draw_shadow(surface, center_x, center_y)
-        
-        if self.food_type == 'golden':
-            self._draw_apple(surface, x, y, GOLD, YELLOW)
-        elif self.food_type == 'special':
-            self._draw_star(surface, center_x, center_y, PURPLE, PINK)
+        if self.food_type == 'special':
+            self._draw_star(surface, x + BLOCK_SIZE // 2, y + BLOCK_SIZE // 2, pulse)
         else:
-            self._draw_apple(surface, x, y, RED, ORANGE)
-        
-        self._draw_glow(surface, center_x, center_y)
+            self._draw_apple(surface, x, y, pulse)
 
-    def _draw_shadow(self, surface, center_x, center_y):
-        shadow_surface = pygame.Surface((BLOCK_SIZE, BLOCK_SIZE), pygame.SRCALPHA)
-        pygame.draw.ellipse(shadow_surface, (0, 0, 0, 30), 
-                          (0, BLOCK_SIZE // 2, BLOCK_SIZE, BLOCK_SIZE // 2))
-        surface.blit(shadow_surface, 
-                    (int(center_x - BLOCK_SIZE // 2), int(center_y - BLOCK_SIZE // 2 + 5)))
+    def _draw_apple(self, surface, x, y, pulse):
+        p = int(pulse)
+        pygame.draw.ellipse(surface, self.color, 
+                           (x + 4 - p//2, y + 6 - p//2, BLOCK_SIZE - 8 + p, BLOCK_SIZE - 10 + p))
+        pygame.draw.ellipse(surface, 
+                           (YELLOW if self.food_type == 'golden' else ORANGE), 
+                           (x + 8, y + 10, 6, 8))
+        pygame.draw.rect(surface, BROWN, (x + BLOCK_SIZE // 2 - 2, y + 2, 4, 8))
+        
+        leaf = [(x + BLOCK_SIZE // 2 + 2, y + 6),
+                (x + BLOCK_SIZE // 2 + 10, y + 2),
+                (x + BLOCK_SIZE // 2 + 8, y + 10)]
+        pygame.draw.polygon(surface, (34, 139, 34), leaf)
 
-    def _draw_apple(self, surface, x, y, main_color, highlight_color):
-        pulse = int(self.pulse_size)
-        
-        apple_rect = pygame.Rect(x + 4 - pulse//2, y + 6 - pulse//2, 
-                                 BLOCK_SIZE - 8 + pulse, BLOCK_SIZE - 10 + pulse)
-        pygame.draw.ellipse(surface, main_color, apple_rect)
-        
-        highlight_rect = pygame.Rect(x + 8, y + 10, 6, 8)
-        pygame.draw.ellipse(surface, highlight_color, highlight_rect)
-        
-        stem_rect = pygame.Rect(x + BLOCK_SIZE // 2 - 2, y + 2, 4, 8)
-        pygame.draw.rect(surface, BROWN, stem_rect)
-        
-        leaf_points = [
-            (x + BLOCK_SIZE // 2 + 2, y + 6),
-            (x + BLOCK_SIZE // 2 + 10, y + 2),
-            (x + BLOCK_SIZE // 2 + 8, y + 10),
-        ]
-        pygame.draw.polygon(surface, (34, 139, 34), leaf_points)
-
-    def _draw_star(self, surface, center_x, center_y, main_color, highlight_color):
-        pulse = int(self.pulse_size)
-        size = (BLOCK_SIZE // 2 - 2) + pulse
+    def _draw_star(self, surface, cx, cy, pulse):
+        size = (BLOCK_SIZE // 2 - 2) + int(pulse)
         points = []
-        
         for i in range(5):
             angle = (i * 72 - 90) * math.pi / 180
-            outer_x = center_x + size * math.cos(angle)
-            outer_y = center_y + size * math.sin(angle)
-            points.append((int(outer_x), int(outer_y)))
-            
+            points.append((int(cx + size * math.cos(angle)), 
+                          int(cy + size * math.sin(angle))))
             inner_angle = ((i * 72 + 36) - 90) * math.pi / 180
-            inner_x = center_x + (size // 2) * math.cos(inner_angle)
-            inner_y = center_y + (size // 2) * math.sin(inner_angle)
-            points.append((int(inner_x), int(inner_y)))
-        
-        pygame.draw.polygon(surface, main_color, points)
-        
-        pygame.draw.circle(surface, highlight_color, (center_x, center_y), 4)
+            points.append((int(cx + (size // 2) * math.cos(inner_angle)), 
+                          int(cy + (size // 2) * math.sin(inner_angle))))
+        pygame.draw.polygon(surface, self.color, points)
+        pygame.draw.circle(surface, PINK, (cx, cy), 4)
 
-    def _draw_glow(self, surface, center_x, center_y):
-        glow_surface = pygame.Surface((BLOCK_SIZE + 10, BLOCK_SIZE + 10), pygame.SRCALPHA)
-        alpha = int(50 + self.pulse_size * 5)
-        pygame.draw.circle(glow_surface, (*self.color[:3], alpha), 
-                          (BLOCK_SIZE // 2 + 5, BLOCK_SIZE // 2 + 5), BLOCK_SIZE // 2 + 3)
-        surface.blit(glow_surface, (int(center_x - BLOCK_SIZE // 2 - 5), 
-                                    int(center_y - BLOCK_SIZE // 2 - 5)))
+class Particle:
+    def __init__(self, x, y, color, life=30):
+        self.x = x
+        self.y = y
+        self.color = color
+        self.life = life
+        self.max_life = life
+        self.vx = random.uniform(-3, 3)
+        self.vy = random.uniform(-3, 3)
+        self.size = random.randint(3, 8)
 
-def draw_text(text, font, color, x, y, surface, center=True):
-    text_surface = font.render(text, True, color)
-    text_rect = text_surface.get_rect()
-    if center:
-        text_rect.center = (x, y)
-    else:
-        text_rect.topleft = (x, y)
-    surface.blit(text_surface, text_rect)
-    return text_rect
+    def update(self):
+        self.x += self.vx
+        self.y += self.vy
+        self.life -= 1
+        self.vx *= 0.95
+        self.vy *= 0.95
 
-def draw_gradient_background(surface, start_color, end_color):
-    height = surface.get_height()
-    width = surface.get_width()
-    
-    for y in range(height):
-        r = int(start_color[0] + (end_color[0] - start_color[0]) * (y / height))
-        g = int(start_color[1] + (end_color[1] - start_color[1]) * (y / height))
-        b = int(start_color[2] + (end_color[2] - start_color[2]) * (y / height))
-        pygame.draw.line(surface, (r, g, b), (0, y), (width, y))
+    def draw(self, surface):
+        alpha = int(255 * (self.life / self.max_life))
+        s = pygame.Surface((self.size * 2, self.size * 2), pygame.SRCALPHA)
+        pygame.draw.circle(s, (*self.color[:3], alpha), (self.size, self.size), self.size)
+        surface.blit(s, (int(self.x - self.size), int(self.y - self.size)))
 
-def draw_grid(surface, alpha=30):
-    grid_surface = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
-    
-    for x in range(0, WIDTH, BLOCK_SIZE):
-        pygame.draw.line(grid_surface, (255, 255, 255, alpha), (x, 0), (x, HEIGHT))
-    for y in range(0, HEIGHT, BLOCK_SIZE):
-        pygame.draw.line(grid_surface, (255, 255, 255, alpha), (0, y), (WIDTH, y))
-    
-    surface.blit(grid_surface, (0, 0))
+    def is_dead(self):
+        return self.life <= 0
 
-class ConfirmDialog:
+class Dialog:
     def __init__(self, title, message, yes_text="确定", no_text="取消"):
         self.title = title
         self.message = message
         self.yes_text = yes_text
         self.no_text = no_text
-        self.result = None
         self.visible = False
+        self.result = None
         
-        dialog_width = 400
-        dialog_height = 200
-        self.dialog_rect = pygame.Rect(
-            (WIDTH - dialog_width) // 2,
-            (HEIGHT - dialog_height) // 2,
-            dialog_width, dialog_height
+        dw, dh = 400, 200
+        self.rect = pygame.Rect((WIDTH - dw) // 2, (HEIGHT - dh) // 2, dw, dh)
+        
+        bw, bh, bs = 120, 50, 40
+        self.yes_btn = Button(
+            self.rect.centerx - bw - bs // 2, self.rect.bottom - 80,
+            bw, bh, yes_text, GREEN, LIGHT_GREEN
         )
-        
-        button_width = 120
-        button_height = 50
-        button_spacing = 40
-        
-        self.yes_button = Button(
-            self.dialog_rect.centerx - button_width - button_spacing // 2,
-            self.dialog_rect.bottom - 80,
-            button_width, button_height,
-            yes_text, GREEN, LIGHT_GREEN
-        )
-        
-        self.no_button = Button(
-            self.dialog_rect.centerx + button_spacing // 2,
-            self.dialog_rect.bottom - 80,
-            button_width, button_height,
-            no_text, RED, (255, 100, 100)
+        self.no_btn = Button(
+            self.rect.centerx + bs // 2, self.rect.bottom - 80,
+            bw, bh, no_text, RED, (255, 100, 100)
         )
 
     def show(self):
@@ -471,20 +365,19 @@ class ConfirmDialog:
     def hide(self):
         self.visible = False
 
-    def handle_event(self, event, mouse_pos):
+    def handle_event(self, event, mouse_pos, mouse_pressed):
         if not self.visible:
             return None
         
-        if event.type == pygame.MOUSEMOTION:
-            self.yes_button.check_hover(mouse_pos)
-            self.no_button.check_hover(mouse_pos)
+        self.yes_btn.update(mouse_pos)
+        self.no_btn.update(mouse_pos)
         
-        if event.type == pygame.MOUSEBUTTONDOWN:
-            if self.yes_button.is_clicked(mouse_pos, True):
+        if event.type == pygame.MOUSEBUTTONDOWN and mouse_pressed:
+            if self.yes_btn.is_clicked(mouse_pos, mouse_pressed):
                 self.result = True
                 self.hide()
                 return True
-            if self.no_button.is_clicked(mouse_pos, True):
+            if self.no_btn.is_clicked(mouse_pos, mouse_pressed):
                 self.result = False
                 self.hide()
                 return False
@@ -509,579 +402,408 @@ class ConfirmDialog:
         overlay.fill((0, 0, 0, 150))
         surface.blit(overlay, (0, 0))
         
-        pygame.draw.rect(surface, DARK_GRAY, self.dialog_rect, border_radius=15)
-        pygame.draw.rect(surface, GRAY, self.dialog_rect, 3, border_radius=15)
+        pygame.draw.rect(surface, DARK_GRAY, self.rect, border_radius=15)
+        pygame.draw.rect(surface, GRAY, self.rect, 3, border_radius=15)
         
-        inner_rect = self.dialog_rect.copy()
-        inner_rect.inflate_ip(-10, -10)
-        pygame.draw.rect(surface, (50, 50, 50), inner_rect, border_radius=12)
+        draw_text(surface, self.title, font_large, YELLOW, 
+                 self.rect.centerx, self.rect.y + 35)
+        draw_text(surface, self.message, font_small, WHITE,
+                 self.rect.centerx, self.rect.y + 90)
         
-        draw_text(self.title, font_large, YELLOW, 
-                 self.dialog_rect.centerx, self.dialog_rect.y + 35, surface)
+        self.yes_btn.draw(surface)
+        self.no_btn.draw(surface)
+
+class Game:
+    def __init__(self):
+        self.state = 'START'
+        self.snake = Snake()
+        self.food = Food()
+        self.score = 0
+        self.high_score = load_high_score()
+        self.difficulty = 2
+        self.move_timer = 0
+        self.game_time = 0
+        self.frame_count = 0
+        self.particles = []
         
-        lines = self.message.split('\n')
-        for i, line in enumerate(lines):
-            draw_text(line, font_small, WHITE,
-                     self.dialog_rect.centerx, self.dialog_rect.y + 80 + i * 25, surface)
+        self.restart_dialog = Dialog("确认重新开始？", "当前进度将丢失", "确定重开", "取消")
+        self.quit_dialog = Dialog("确认退出？", "感谢游玩！", "退出游戏", "取消")
         
-        self.yes_button.draw(surface)
-        self.no_button.draw(surface)
+        self._setup_buttons()
 
-def draw_hud(surface, score, high_score, level, speed, game_time):
-    hud_surface = pygame.Surface((WIDTH, 60))
-    hud_surface.fill((30, 30, 30))
-    hud_surface.set_alpha(230)
-    surface.blit(hud_surface, (0, 0))
-    
-    pygame.draw.line(surface, GRAY, (0, 60), (WIDTH, 60), 2)
-    
-    score_text = font_medium.render(f"得分: {score}", True, GREEN)
-    high_score_text = font_small.render(f"最高: {high_score}", True, GOLD)
-    surface.blit(score_text, (20, 15))
-    surface.blit(high_score_text, (20, 42))
-    
-    level_colors = [GREEN, YELLOW, ORANGE, RED]
-    level_names = ["初级", "中级", "高级", "专家级"]
-    level_text = font_medium.render(f"难度: {level_names[level-1]}", True, level_colors[level-1])
-    surface.blit(level_text, (WIDTH // 2 - 80, 15))
-    
-    minutes = int(game_time // 60)
-    seconds = int(game_time % 60)
-    time_text = font_small.render(f"时间: {minutes:02d}:{seconds:02d}", True, CYAN)
-    surface.blit(time_text, (WIDTH // 2 - 40, 42))
-    
-    speed_text = font_medium.render(f"速度: {level}级", True, PINK)
-    help_text = font_small.render("P暂停 | R重开 | ESC退出", True, LIGHT_GRAY)
-    surface.blit(speed_text, (WIDTH - 150, 15))
-    surface.blit(help_text, (WIDTH - 220, 42))
-
-def show_start_screen(surface, particles, high_score):
-    draw_gradient_background(surface, (20, 60, 20), (0, 30, 0))
-    draw_grid(surface, alpha=20)
-    
-    for particle in particles:
-        particle.update()
-        particle.draw(surface)
-        if particle.is_dead():
-            particles.remove(particle)
-    
-    if random.random() < 0.1 and len(particles) < 50:
-        particles.append(Particle(
-            random.randint(0, WIDTH),
-            random.randint(0, HEIGHT),
-            random.choice([GREEN, LIGHT_GREEN, YELLOW, GOLD]),
-            lifespan=random.randint(40, 80)
-        ))
-    
-    title_surface = pygame.Surface((WIDTH, 200), pygame.SRCALPHA)
-    draw_text("🐍 贪吃蛇游戏 🐍", font_title, GREEN, 
-             WIDTH // 2, 80, title_surface)
-    draw_text("经典休闲游戏 - 优化版", font_medium, LIGHT_GREEN,
-             WIDTH // 2, 140, title_surface)
-    surface.blit(title_surface, (0, 50))
-    
-    if high_score > 0:
-        high_score_bg = pygame.Surface((200, 50), pygame.SRCALPHA)
-        high_score_bg.fill((0, 0, 0, 100))
-        pygame.draw.rect(high_score_bg, GOLD, high_score_bg.get_rect(), 2, border_radius=10)
-        surface.blit(high_score_bg, (WIDTH // 2 - 100, 200))
-        draw_text(f"最高分: {high_score}", font_medium, GOLD,
-                 WIDTH // 2, 215, surface)
-    
-    draw_text("请选择难度开始游戏：", font_medium, WHITE,
-             WIDTH // 2, 280, surface)
-    
-    button_width = 200
-    button_height = 60
-    button_spacing = 30
-    
-    levels = [
-        ("初级 (慢速)", GREEN, LIGHT_GREEN, "适合新手练习"),
-        ("中级 (中速)", YELLOW, ORANGE, "标准游戏速度"),
-        ("高级 (快速)", ORANGE, RED, "需要快速反应"),
-        ("专家级 (极速)", RED, (255, 100, 100), "极限挑战模式"),
-    ]
-    
-    buttons = []
-    start_y = 320
-    
-    for i, (text, color, hover_color, desc) in enumerate(levels):
-        row = i // 2
-        col = i % 2
-        x = WIDTH // 2 - button_width - button_spacing // 2 + col * (button_width + button_spacing)
-        y = start_y + row * (button_height + 40)
+    def _setup_buttons(self):
+        bw, bh, bs = 200, 60, 30
+        start_y = 320
         
-        button = Button(x, y, button_width, button_height, text, color, hover_color)
-        buttons.append((button, i + 1, desc))
-    
-    return buttons
-
-def show_pause_screen(surface, score, level):
-    overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
-    overlay.fill((0, 0, 0, 180))
-    surface.blit(overlay, (0, 0))
-    
-    pause_box = pygame.Rect(WIDTH // 2 - 250, HEIGHT // 2 - 200, 500, 400)
-    pygame.draw.rect(surface, DARK_GRAY, pause_box, border_radius=20)
-    pygame.draw.rect(surface, GRAY, pause_box, 4, border_radius=20)
-    
-    inner_box = pause_box.copy()
-    inner_box.inflate_ip(-10, -10)
-    pygame.draw.rect(surface, (40, 40, 40), inner_box, border_radius=15)
-    
-    draw_text("⏸ 游戏暂停", font_large, YELLOW,
-             pause_box.centerx, pause_box.y + 50, surface)
-    
-    draw_text(f"当前得分: {score}", font_medium, GREEN,
-             pause_box.centerx, pause_box.y + 120, surface)
-    
-    level_names = ["初级", "中级", "高级", "专家级"]
-    draw_text(f"当前难度: {level_names[level-1]}", font_medium, CYAN,
-             pause_box.centerx, pause_box.y + 170, surface)
-    
-    button_width = 180
-    button_height = 55
-    button_spacing = 30
-    
-    buttons_y = pause_box.y + 230
-    
-    resume_button = Button(
-        pause_box.centerx - button_width - button_spacing // 2,
-        buttons_y,
-        button_width, button_height,
-        "继续游戏 (P)", GREEN, LIGHT_GREEN
-    )
-    
-    restart_button = Button(
-        pause_box.centerx + button_spacing // 2,
-        buttons_y,
-        button_width, button_height,
-        "重新开始 (R)", ORANGE, YELLOW
-    )
-    
-    quit_button = Button(
-        pause_box.centerx - button_width // 2,
-        buttons_y + button_height + 20,
-        button_width, button_height,
-        "退出游戏 (ESC)", RED, (255, 100, 100)
-    )
-    
-    draw_text("提示：按 P 键快速继续游戏", font_small, LIGHT_GRAY,
-             pause_box.centerx, pause_box.bottom - 30, surface)
-    
-    return [resume_button, restart_button, quit_button]
-
-def show_game_over_screen(surface, score, high_score, is_new_high_score, game_time):
-    overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
-    overlay.fill((0, 0, 0, 200))
-    surface.blit(overlay, (0, 0))
-    
-    game_over_box = pygame.Rect(WIDTH // 2 - 300, HEIGHT // 2 - 220, 600, 440)
-    pygame.draw.rect(surface, (40, 20, 20), game_over_box, border_radius=20)
-    pygame.draw.rect(surface, RED, game_over_box, 4, border_radius=20)
-    
-    inner_box = game_over_box.copy()
-    inner_box.inflate_ip(-10, -10)
-    pygame.draw.rect(surface, (50, 30, 30), inner_box, border_radius=15)
-    
-    if is_new_high_score:
-        draw_text("🎉 新纪录！🎉", font_large, GOLD,
-                 game_over_box.centerx, game_over_box.y + 40, surface)
-        draw_text("恭喜打破最高分！", font_medium, YELLOW,
-                 game_over_box.centerx, game_over_box.y + 85, surface)
-    else:
-        draw_text("💀 游戏结束", font_large, RED,
-                 game_over_box.centerx, game_over_box.y + 50, surface)
-    
-    score_bg = pygame.Surface((200, 80), pygame.SRCALPHA)
-    score_bg.fill((0, 0, 0, 100))
-    pygame.draw.rect(score_bg, GREEN, score_bg.get_rect(), 2, border_radius=10)
-    surface.blit(score_bg, (game_over_box.centerx - 220, game_over_box.y + 120))
-    
-    high_score_bg = pygame.Surface((200, 80), pygame.SRCALPHA)
-    high_score_bg.fill((0, 0, 0, 100))
-    pygame.draw.rect(high_score_bg, GOLD, high_score_bg.get_rect(), 2, border_radius=10)
-    surface.blit(high_score_bg, (game_over_box.centerx + 20, game_over_box.y + 120))
-    
-    draw_text("本次得分", font_small, WHITE,
-             game_over_box.centerx - 120, game_over_box.y + 135, surface)
-    draw_text(f"{score}", font_large, GREEN,
-             game_over_box.centerx - 120, game_over_box.y + 170, surface)
-    
-    draw_text("最高纪录", font_small, WHITE,
-             game_over_box.centerx + 120, game_over_box.y + 135, surface)
-    draw_text(f"{high_score}", font_large, GOLD,
-             game_over_box.centerx + 120, game_over_box.y + 170, surface)
-    
-    minutes = int(game_time // 60)
-    seconds = int(game_time % 60)
-    draw_text(f"游戏时长: {minutes:02d}:{seconds:02d}", font_medium, CYAN,
-             game_over_box.centerx, game_over_box.y + 230, surface)
-    
-    button_width = 200
-    button_height = 60
-    button_spacing = 40
-    
-    buttons_y = game_over_box.y + 280
-    
-    restart_button = Button(
-        game_over_box.centerx - button_width - button_spacing // 2,
-        buttons_y,
-        button_width, button_height,
-        "再来一局 (R)", GREEN, LIGHT_GREEN
-    )
-    
-    menu_button = Button(
-        game_over_box.centerx + button_spacing // 2,
-        buttons_y,
-        button_width, button_height,
-        "返回主菜单 (M)", BLUE, CYAN
-    )
-    
-    quit_button = Button(
-        game_over_box.centerx - button_width // 2,
-        buttons_y + button_height + 20,
-        button_width, button_height,
-        "退出游戏 (Q)", RED, (255, 100, 100)
-    )
-    
-    return [restart_button, menu_button, quit_button]
-
-def save_high_score(score):
-    try:
-        with open("snake_high_score.txt", "w", encoding="utf-8") as f:
-            f.write(str(score))
-    except:
-        pass
-
-def load_high_score():
-    try:
-        with open("snake_high_score.txt", "r", encoding="utf-8") as f:
-            return int(f.read().strip())
-    except:
-        return 0
-
-def main():
-    game_state = 'START'
-    
-    snake = Snake()
-    food = Food()
-    score = 0
-    high_score = load_high_score()
-    game_time = 0
-    is_new_high_score = False
-    
-    speeds = {
-        1: 5,
-        2: 8,
-        3: 12,
-        4: 18
-    }
-    current_level = 2
-    speed = speeds[current_level]
-    
-    particles = []
-    
-    restart_confirm = ConfirmDialog(
-        "确认重新开始？",
-        "当前进度将丢失，确定要重新开始吗？",
-        yes_text="确定重开",
-        no_text="取消"
-    )
-    
-    quit_confirm = ConfirmDialog(
-        "确认退出游戏？",
-        "感谢游玩！确定要退出吗？",
-        yes_text="退出游戏",
-        no_text="取消"
-    )
-    
-    level_buttons = []
-    pause_buttons = []
-    game_over_buttons = []
-    
-    mouse_pos = (0, 0)
-    mouse_clicked = False
-    
-    frame_count = 0
-    
-    while True:
-        mouse_clicked = False
+        self.level_btns = []
+        for i, level in enumerate(DIFFICULTY_CONFIG.values(), 1):
+            row = (i - 1) // 2
+            col = (i - 1) % 2
+            x = WIDTH // 2 - bw - bs // 2 + col * (bw + bs)
+            y = start_y + row * (bh + 40)
+            btn = Button(x, y, bw, bh, f"{level['name']} (按{i})", 
+                        level['color'], (min(c + 50, 255) for c in level['color']))
+            self.level_btns.append((btn, i, level['desc']))
         
-        for event in pygame.event.get():
-            if event.type == pygame.QUIT:
-                if game_state == 'PLAYING' or game_state == 'PAUSED':
-                    quit_confirm.show()
-                else:
-                    pygame.quit()
-                    sys.exit()
+        pw, ph, ps = 180, 55, 30
+        pause_y = HEIGHT // 2 + 30
+        self.pause_btns = [
+            Button(WIDTH // 2 - pw - ps // 2, pause_y, pw, ph, 
+                  "继续游戏 (P)", GREEN, LIGHT_GREEN),
+            Button(WIDTH // 2 + ps // 2, pause_y, pw, ph,
+                  "重新开始 (R)", ORANGE, YELLOW),
+            Button(WIDTH // 2 - pw // 2, pause_y + ph + 20, pw, ph,
+                  "退出游戏 (ESC)", RED, (255, 100, 100))
+        ]
+        
+        gw, gh, gs = 200, 60, 40
+        over_y = HEIGHT // 2 + 80
+        self.over_btns = [
+            Button(WIDTH // 2 - gw - gs // 2, over_y, gw, gh,
+                  "再来一局 (R)", GREEN, LIGHT_GREEN),
+            Button(WIDTH // 2 + gs // 2, over_y, gw, gh,
+                  "返回主菜单 (M)", BLUE, CYAN),
+            Button(WIDTH // 2 - gw // 2, over_y + gh + 20, gw, gh,
+                  "退出游戏 (Q)", RED, (255, 100, 100))
+        ]
+
+    def _reset_game(self):
+        self.snake = Snake()
+        self.food = Food(self.snake.body)
+        self.score = 0
+        self.move_timer = 0
+        self.game_time = 0
+        self.frame_count = 0
+        self.particles = []
+
+    def _create_particles(self, x, y, color, count):
+        for _ in range(count):
+            self.particles.append(Particle(x, y, color))
+
+    def run(self):
+        mouse_pos = (0, 0)
+        mouse_pressed = False
+        
+        while True:
+            mouse_pressed = False
             
-            if event.type == pygame.MOUSEMOTION:
-                mouse_pos = event.pos
-            
-            if event.type == pygame.MOUSEBUTTONDOWN:
-                if event.button == 1:
-                    mouse_clicked = True
-            
-            if event.type == pygame.KEYDOWN:
-                if restart_confirm.visible:
-                    result = restart_confirm.handle_event(event, mouse_pos)
-                    if result is True:
-                        snake = Snake()
-                        food = Food(snake.body)
-                        score = 0
-                        game_time = 0
-                        game_state = 'PLAYING'
-                    continue
-                
-                if quit_confirm.visible:
-                    result = quit_confirm.handle_event(event, mouse_pos)
-                    if result is True:
+            for event in pygame.event.get():
+                if event.type == pygame.QUIT:
+                    if self.state in ['PLAYING', 'PAUSED']:
+                        self.quit_dialog.show()
+                    else:
                         pygame.quit()
                         sys.exit()
-                    continue
                 
-                if game_state == 'START':
-                    pass
+                if event.type == pygame.MOUSEMOTION:
+                    mouse_pos = event.pos
                 
-                elif game_state == 'PLAYING':
-                    if event.key == pygame.K_UP:
-                        snake.change_direction((0, -BLOCK_SIZE))
-                    elif event.key == pygame.K_DOWN:
-                        snake.change_direction((0, BLOCK_SIZE))
-                    elif event.key == pygame.K_LEFT:
-                        snake.change_direction((-BLOCK_SIZE, 0))
-                    elif event.key == pygame.K_RIGHT:
-                        snake.change_direction((BLOCK_SIZE, 0))
-                    
-                    elif event.key == pygame.K_w:
-                        snake.change_direction((0, -BLOCK_SIZE))
-                    elif event.key == pygame.K_s:
-                        snake.change_direction((0, BLOCK_SIZE))
-                    elif event.key == pygame.K_a:
-                        snake.change_direction((-BLOCK_SIZE, 0))
-                    elif event.key == pygame.K_d:
-                        snake.change_direction((BLOCK_SIZE, 0))
-                    
-                    elif event.key == pygame.K_p or event.key == pygame.K_SPACE:
-                        game_state = 'PAUSED'
-                    
-                    elif event.key == pygame.K_r:
-                        restart_confirm.show()
-                    
-                    elif event.key == pygame.K_1:
-                        current_level = 1
-                        speed = speeds[current_level]
-                    elif event.key == pygame.K_2:
-                        current_level = 2
-                        speed = speeds[current_level]
-                    elif event.key == pygame.K_3:
-                        current_level = 3
-                        speed = speeds[current_level]
-                    elif event.key == pygame.K_4:
-                        current_level = 4
-                        speed = speeds[current_level]
-                    
-                    elif event.key == pygame.K_ESCAPE:
-                        quit_confirm.show()
+                if event.type == pygame.MOUSEBUTTONDOWN:
+                    if event.button == 1:
+                        mouse_pressed = True
                 
-                elif game_state == 'PAUSED':
-                    if event.key == pygame.K_p or event.key == pygame.K_SPACE:
-                        game_state = 'PLAYING'
-                    elif event.key == pygame.K_r:
-                        restart_confirm.show()
-                    elif event.key == pygame.K_ESCAPE:
-                        quit_confirm.show()
-                
-                elif game_state == 'GAME_OVER':
-                    if event.key == pygame.K_r:
-                        snake = Snake()
-                        food = Food(snake.body)
-                        score = 0
-                        game_time = 0
-                        is_new_high_score = False
-                        game_state = 'PLAYING'
-                    elif event.key == pygame.K_m:
-                        game_state = 'START'
-                    elif event.key == pygame.K_q or event.key == pygame.K_ESCAPE:
-                        pygame.quit()
-                        sys.exit()
+                if event.type == pygame.KEYDOWN:
+                    if self._handle_dialogs(event, mouse_pos, mouse_pressed):
+                        continue
+                    self._handle_keyboard(event)
+            
+            self._update_buttons(mouse_pos)
+            self._handle_clicks(mouse_pos, mouse_pressed)
+            self._update_state()
+            self._draw_state()
+            
+            self._draw_particles()
+            
+            self.restart_dialog.draw(screen)
+            self.quit_dialog.draw(screen)
+            
+            pygame.display.update()
+            clock.tick(FPS)
+
+    def _handle_dialogs(self, event, mouse_pos, mouse_pressed):
+        if self.restart_dialog.visible:
+            result = self.restart_dialog.handle_event(event, mouse_pos, mouse_pressed)
+            if result is True:
+                self._reset_game()
+                self.state = 'PLAYING'
+            return True
         
-        if game_state == 'START':
-            level_buttons = show_start_screen(screen, particles, high_score)
-            
-            for button, level, desc in level_buttons:
-                button.check_hover(mouse_pos)
-                button.draw(screen)
-                
-                if button.hovered:
-                    desc_bg = pygame.Surface((200, 30), pygame.SRCALPHA)
-                    desc_bg.fill((0, 0, 0, 150))
-                    screen.blit(desc_bg, (button.rect.centerx - 100, button.rect.bottom + 10))
-                    draw_text(desc, font_small, WHITE,
-                             button.rect.centerx, button.rect.bottom + 25, screen)
-                
-                if button.is_clicked(mouse_pos, mouse_clicked):
-                    current_level = level
-                    speed = speeds[current_level]
-                    snake = Snake()
-                    food = Food(snake.body)
-                    score = 0
-                    game_time = 0
-                    is_new_high_score = False
-                    game_state = 'PLAYING'
-            
-            draw_text("或按数字键 1-4 快速选择难度", font_small, LIGHT_GRAY,
-                     WIDTH // 2, HEIGHT - 80, screen)
-            draw_text("也可以点击上方按钮开始游戏", font_small, LIGHT_GRAY,
-                     WIDTH // 2, HEIGHT - 50, screen)
+        if self.quit_dialog.visible:
+            result = self.quit_dialog.handle_event(event, mouse_pos, mouse_pressed)
+            if result is True:
+                pygame.quit()
+                sys.exit()
+            return True
         
-        elif game_state == 'PLAYING':
-            frame_count += 1
-            if frame_count % 60 == 0:
-                game_time += 1
-            
-            draw_gradient_background(screen, (10, 40, 10), (0, 20, 0))
-            draw_grid(screen, alpha=15)
-            
-            snake.move()
-            food.update()
-            
-            if snake.get_head() == food.position:
-                snake.grow = True
-                score += food.points
-                
-                for _ in range(15):
-                    particles.append(Particle(
-                        food.position[0] + BLOCK_SIZE // 2,
-                        food.position[1] + BLOCK_SIZE // 2,
-                        food.color,
-                        lifespan=random.randint(20, 40)
-                    ))
-                
-                food.regenerate(snake.body)
-            
-            for particle in particles:
-                particle.update()
-                particle.draw(screen)
-                if particle.is_dead():
-                    particles.remove(particle)
-            
-            if snake.check_collision():
-                for _ in range(30):
-                    particles.append(Particle(
-                        snake.get_head()[0] + BLOCK_SIZE // 2,
-                        snake.get_head()[1] + BLOCK_SIZE // 2,
-                        RED,
-                        lifespan=random.randint(30, 50)
-                    ))
-                
-                if score > high_score:
-                    high_score = score
-                    save_high_score(high_score)
-                    is_new_high_score = True
-                else:
-                    is_new_high_score = False
-                
-                game_state = 'GAME_OVER'
-            
-            snake.draw(screen)
-            food.draw(screen)
-            draw_hud(screen, score, high_score, current_level, speed, game_time)
-            
-            clock.tick(speed)
+        return False
+
+    def _handle_keyboard(self, event):
+        if self.state == 'START':
+            if event.key in [pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4]:
+                self.difficulty = int(event.unicode)
+                self._reset_game()
+                self.state = 'PLAYING'
         
-        elif game_state == 'PAUSED':
-            draw_gradient_background(screen, (10, 40, 10), (0, 20, 0))
-            draw_grid(screen, alpha=15)
-            snake.draw(screen)
-            food.draw(screen)
-            
-            pause_buttons = show_pause_screen(screen, score, current_level)
-            
-            for particle in particles:
-                particle.update()
-                particle.draw(screen)
-                if particle.is_dead():
-                    particles.remove(particle)
-            
-            for button in pause_buttons:
-                button.check_hover(mouse_pos)
-                button.draw(screen)
-                
-                if button.is_clicked(mouse_pos, mouse_clicked):
-                    if button.text.startswith("继续"):
-                        game_state = 'PLAYING'
-                    elif button.text.startswith("重新"):
-                        restart_confirm.show()
-                    elif button.text.startswith("退出"):
-                        quit_confirm.show()
+        elif self.state == 'PLAYING':
+            if event.key == pygame.K_UP:
+                self.snake.change_dir((0, -BLOCK_SIZE))
+            elif event.key == pygame.K_DOWN:
+                self.snake.change_dir((0, BLOCK_SIZE))
+            elif event.key == pygame.K_LEFT:
+                self.snake.change_dir((-BLOCK_SIZE, 0))
+            elif event.key == pygame.K_RIGHT:
+                self.snake.change_dir((BLOCK_SIZE, 0))
+            elif event.key in [pygame.K_w, pygame.K_W]:
+                self.snake.change_dir((0, -BLOCK_SIZE))
+            elif event.key in [pygame.K_s, pygame.K_S]:
+                self.snake.change_dir((0, BLOCK_SIZE))
+            elif event.key in [pygame.K_a, pygame.K_A]:
+                self.snake.change_dir((-BLOCK_SIZE, 0))
+            elif event.key in [pygame.K_d, pygame.K_D]:
+                self.snake.change_dir((BLOCK_SIZE, 0))
+            elif event.key in [pygame.K_p, pygame.K_P, pygame.K_SPACE]:
+                self.state = 'PAUSED'
+            elif event.key in [pygame.K_r, pygame.K_R]:
+                self.restart_dialog.show()
+            elif event.key in [pygame.K_1, pygame.K_2, pygame.K_3, pygame.K_4]:
+                self.difficulty = int(event.unicode)
+            elif event.key == pygame.K_ESCAPE:
+                self.quit_dialog.show()
         
-        elif game_state == 'GAME_OVER':
-            draw_gradient_background(screen, (30, 10, 10), (10, 0, 0))
+        elif self.state == 'PAUSED':
+            if event.key in [pygame.K_p, pygame.K_P, pygame.K_SPACE]:
+                self.state = 'PLAYING'
+            elif event.key in [pygame.K_r, pygame.K_R]:
+                self.restart_dialog.show()
+            elif event.key == pygame.K_ESCAPE:
+                self.quit_dialog.show()
+        
+        elif self.state == 'GAME_OVER':
+            if event.key in [pygame.K_r, pygame.K_R]:
+                self._reset_game()
+                self.state = 'PLAYING'
+            elif event.key in [pygame.K_m, pygame.K_M]:
+                self.state = 'START'
+            elif event.key in [pygame.K_q, pygame.K_Q, pygame.K_ESCAPE]:
+                pygame.quit()
+                sys.exit()
+
+    def _update_buttons(self, mouse_pos):
+        if self.state == 'START':
+            for btn, _, _ in self.level_btns:
+                btn.update(mouse_pos)
+        elif self.state == 'PAUSED':
+            for btn in self.pause_btns:
+                btn.update(mouse_pos)
+        elif self.state == 'GAME_OVER':
+            for btn in self.over_btns:
+                btn.update(mouse_pos)
+
+    def _handle_clicks(self, mouse_pos, mouse_pressed):
+        if not mouse_pressed:
+            return
+        
+        if self.state == 'START':
+            for btn, level, _ in self.level_btns:
+                if btn.is_clicked(mouse_pos, mouse_pressed):
+                    self.difficulty = level
+                    self._reset_game()
+                    self.state = 'PLAYING'
+        
+        elif self.state == 'PAUSED':
+            if self.pause_btns[0].is_clicked(mouse_pos, mouse_pressed):
+                self.state = 'PLAYING'
+            elif self.pause_btns[1].is_clicked(mouse_pos, mouse_pressed):
+                self.restart_dialog.show()
+            elif self.pause_btns[2].is_clicked(mouse_pos, mouse_pressed):
+                self.quit_dialog.show()
+        
+        elif self.state == 'GAME_OVER':
+            if self.over_btns[0].is_clicked(mouse_pos, mouse_pressed):
+                self._reset_game()
+                self.state = 'PLAYING'
+            elif self.over_btns[1].is_clicked(mouse_pos, mouse_pressed):
+                self.state = 'START'
+            elif self.over_btns[2].is_clicked(mouse_pos, mouse_pressed):
+                pygame.quit()
+                sys.exit()
+
+    def _update_state(self):
+        if self.state == 'PLAYING':
+            self.frame_count += 1
+            if self.frame_count % FPS == 0:
+                self.game_time += 1
             
-            for particle in particles:
-                particle.update()
-                particle.draw(screen)
-                if particle.is_dead():
-                    particles.remove(particle)
+            self.move_timer += 1
+            move_interval = DIFFICULTY_CONFIG[self.difficulty]['move_interval']
             
-            if is_new_high_score and random.random() < 0.2 and len(particles) < 100:
-                particles.append(Particle(
-                    random.randint(0, WIDTH),
-                    random.randint(0, HEIGHT),
-                    random.choice([GOLD, YELLOW, WHITE]),
-                    lifespan=random.randint(40, 80)
+            if self.move_timer >= move_interval:
+                self.move_timer = 0
+                self.snake.move()
+                
+                if self.snake.get_head() == self.food.position:
+                    self.snake.grow = True
+                    self.score += self.food.points
+                    self._create_particles(
+                        self.food.position[0] + BLOCK_SIZE // 2,
+                        self.food.position[1] + BLOCK_SIZE // 2,
+                        self.food.color, 15
+                    )
+                    self.food.regenerate(self.snake.body)
+                
+                if self.snake.check_collision():
+                    self._create_particles(
+                        self.snake.get_head()[0] + BLOCK_SIZE // 2,
+                        self.snake.get_head()[1] + BLOCK_SIZE // 2,
+                        RED, 30
+                    )
+                    if self.score > self.high_score:
+                        self.high_score = self.score
+                        save_high_score(self.high_score)
+                    self.state = 'GAME_OVER'
+            
+            self.food.update()
+
+    def _draw_particles(self):
+        for p in self.particles[:]:
+            p.update()
+            p.draw(screen)
+            if p.is_dead():
+                self.particles.remove(p)
+
+    def _draw_state(self):
+        if self.state == 'START':
+            self._draw_start()
+        elif self.state == 'PLAYING':
+            self._draw_playing()
+        elif self.state == 'PAUSED':
+            self._draw_paused()
+        elif self.state == 'GAME_OVER':
+            self._draw_game_over()
+
+    def _draw_start(self):
+        draw_gradient_bg(screen, (20, 60, 20), (0, 30, 0))
+        
+        if random.random() < 0.1 and len(self.particles) < 50:
+            self.particles.append(Particle(
+                random.randint(0, WIDTH), random.randint(0, HEIGHT),
+                random.choice([GREEN, LIGHT_GREEN, YELLOW, GOLD]), 60
+            ))
+        
+        draw_text(screen, "贪吃蛇游戏", font_title, GREEN, WIDTH // 2, 100)
+        draw_text(screen, "经典休闲游戏", font_medium, LIGHT_GREEN, WIDTH // 2, 160)
+        
+        if self.high_score > 0:
+            hs_rect = pygame.Rect(WIDTH // 2 - 100, 200, 200, 50)
+            pygame.draw.rect(screen, (0, 0, 0, 100), hs_rect, border_radius=10)
+            pygame.draw.rect(screen, GOLD, hs_rect, 2, border_radius=10)
+            draw_text(screen, f"最高分: {self.high_score}", font_medium, GOLD, WIDTH // 2, 225)
+        
+        draw_text(screen, "选择难度开始游戏：", font_medium, WHITE, WIDTH // 2, 290)
+        
+        for btn, level, desc in self.level_btns:
+            btn.draw(screen)
+            if btn.hovered:
+                desc_rect = pygame.Rect(btn.rect.centerx - 100, btn.rect.bottom + 5, 200, 30)
+                pygame.draw.rect(screen, (0, 0, 0, 150), desc_rect)
+                draw_text(screen, desc, font_small, WHITE, btn.rect.centerx, btn.rect.bottom + 20)
+        
+        draw_text(screen, "或按数字键 1-4 快速选择", font_small, LIGHT_GRAY, WIDTH // 2, HEIGHT - 80)
+        draw_text(screen, "方向键/WASD 控制移动", font_small, LIGHT_GRAY, WIDTH // 2, HEIGHT - 50)
+
+    def _draw_playing(self):
+        draw_gradient_bg(screen, (10, 40, 10), (0, 20, 0))
+        draw_grid(screen)
+        
+        self.snake.draw(screen)
+        self.food.draw(screen)
+        
+        hud_rect = pygame.Rect(0, 0, WIDTH, 60)
+        pygame.draw.rect(screen, (30, 30, 30), hud_rect)
+        pygame.draw.line(screen, GRAY, (0, 60), (WIDTH, 60), 2)
+        
+        config = DIFFICULTY_CONFIG[self.difficulty]
+        draw_text(screen, f"得分: {self.score}", font_medium, GREEN, 80, 30)
+        draw_text(screen, f"最高: {self.high_score}", font_small, GOLD, 80, 50)
+        draw_text(screen, f"难度: {config['name']}", font_medium, config['color'], WIDTH // 2, 30)
+        
+        mins = self.game_time // 60
+        secs = self.game_time % 60
+        draw_text(screen, f"时间: {mins:02d}:{secs:02d}", font_small, CYAN, WIDTH // 2, 50)
+        
+        draw_text(screen, f"速度: {self.difficulty}级", font_medium, PINK, WIDTH - 80, 30)
+        draw_text(screen, "P暂停 | R重开", font_small, LIGHT_GRAY, WIDTH - 80, 50)
+
+    def _draw_paused(self):
+        draw_gradient_bg(screen, (10, 40, 10), (0, 20, 0))
+        draw_grid(screen)
+        self.snake.draw(screen)
+        self.food.draw(screen)
+        
+        overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 180))
+        screen.blit(overlay, (0, 0))
+        
+        dialog_rect = pygame.Rect(WIDTH // 2 - 250, HEIGHT // 2 - 180, 500, 360)
+        pygame.draw.rect(screen, DARK_GRAY, dialog_rect, border_radius=20)
+        pygame.draw.rect(screen, GRAY, dialog_rect, 4, border_radius=20)
+        
+        draw_text(screen, "游戏暂停", font_large, YELLOW, dialog_rect.centerx, dialog_rect.y + 40)
+        
+        config = DIFFICULTY_CONFIG[self.difficulty]
+        draw_text(screen, f"当前得分: {self.score}", font_medium, GREEN, dialog_rect.centerx, dialog_rect.y + 100)
+        draw_text(screen, f"当前难度: {config['name']}", font_medium, config['color'], dialog_rect.centerx, dialog_rect.y + 145)
+        
+        for btn in self.pause_btns:
+            btn.draw(screen)
+        
+        draw_text(screen, "按 P 键快速继续", font_small, LIGHT_GRAY, dialog_rect.centerx, dialog_rect.bottom - 25)
+
+    def _draw_game_over(self):
+        draw_gradient_bg(screen, (30, 10, 10), (10, 0, 0))
+        
+        if self.score == self.high_score and self.score > 0:
+            if random.random() < 0.2 and len(self.particles) < 100:
+                self.particles.append(Particle(
+                    random.randint(0, WIDTH), random.randint(0, HEIGHT),
+                    random.choice([GOLD, YELLOW, WHITE]), 80
                 ))
-            
-            game_over_buttons = show_game_over_screen(
-                screen, score, high_score, is_new_high_score, game_time
-            )
-            
-            for button in game_over_buttons:
-                button.check_hover(mouse_pos)
-                button.draw(screen)
-                
-                if button.is_clicked(mouse_pos, mouse_clicked):
-                    if button.text.startswith("再来"):
-                        snake = Snake()
-                        food = Food(snake.body)
-                        score = 0
-                        game_time = 0
-                        is_new_high_score = False
-                        game_state = 'PLAYING'
-                    elif button.text.startswith("返回"):
-                        game_state = 'START'
-                    elif button.text.startswith("退出"):
-                        pygame.quit()
-                        sys.exit()
         
-        if restart_confirm.visible:
-            if mouse_clicked:
-                result = restart_confirm.handle_event(
-                    pygame.event.Event(pygame.MOUSEBUTTONDOWN), mouse_pos
-                )
-                if result is True:
-                    snake = Snake()
-                    food = Food(snake.body)
-                    score = 0
-                    game_time = 0
-                    game_state = 'PLAYING'
-            restart_confirm.draw(screen)
+        overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
+        overlay.fill((0, 0, 0, 200))
+        screen.blit(overlay, (0, 0))
         
-        if quit_confirm.visible:
-            if mouse_clicked:
-                result = quit_confirm.handle_event(
-                    pygame.event.Event(pygame.MOUSEBUTTONDOWN), mouse_pos
-                )
-                if result is True:
-                    pygame.quit()
-                    sys.exit()
-            quit_confirm.draw(screen)
+        dialog_rect = pygame.Rect(WIDTH // 2 - 300, HEIGHT // 2 - 200, 600, 400)
+        pygame.draw.rect(screen, (40, 20, 20), dialog_rect, border_radius=20)
+        pygame.draw.rect(screen, RED, dialog_rect, 4, border_radius=20)
         
-        pygame.display.update()
+        if self.score == self.high_score and self.score > 0:
+            draw_text(screen, "🎉 新纪录！🎉", font_large, GOLD, dialog_rect.centerx, dialog_rect.y + 35)
+            draw_text(screen, "恭喜打破最高分！", font_medium, YELLOW, dialog_rect.centerx, dialog_rect.y + 80)
+        else:
+            draw_text(screen, "游戏结束", font_large, RED, dialog_rect.centerx, dialog_rect.y + 50)
         
-        clock.tick(60)
+        score_box1 = pygame.Rect(dialog_rect.centerx - 220, dialog_rect.y + 110, 200, 80)
+        score_box2 = pygame.Rect(dialog_rect.centerx + 20, dialog_rect.y + 110, 200, 80)
+        
+        pygame.draw.rect(screen, (0, 0, 0, 100), score_box1)
+        pygame.draw.rect(screen, GREEN, score_box1, 2)
+        pygame.draw.rect(screen, (0, 0, 0, 100), score_box2)
+        pygame.draw.rect(screen, GOLD, score_box2, 2)
+        
+        draw_text(screen, "本次得分", font_small, WHITE, score_box1.centerx, score_box1.y + 15)
+        draw_text(screen, f"{self.score}", font_large, GREEN, score_box1.centerx, score_box1.y + 50)
+        
+        draw_text(screen, "最高纪录", font_small, WHITE, score_box2.centerx, score_box2.y + 15)
+        draw_text(screen, f"{self.high_score}", font_large, GOLD, score_box2.centerx, score_box2.y + 50)
+        
+        mins = self.game_time // 60
+        secs = self.game_time % 60
+        draw_text(screen, f"游戏时长: {mins:02d}:{secs:02d}", font_medium, CYAN, dialog_rect.centerx, dialog_rect.y + 215)
+        
+        for btn in self.over_btns:
+            btn.draw(screen)
 
 if __name__ == '__main__':
-    main()
+    game = Game()
+    game.run()
