@@ -42,28 +42,39 @@ pygame.display.set_caption('贪吃蛇游戏')
 
 clock = pygame.time.Clock()
 
-font_names = ['microsoftyaheimicrosoftyaheiui', 'simhei', 'simsun', 'microsoftyahei', 'arial']
-font_title = None
-font_large = None
-font_medium = None
-font_small = None
+def get_chinese_font():
+    font_names = [
+        'microsoftyahei',
+        'simhei',
+        'simsun',
+        'msyh',
+        'meiryo',
+        'malgun',
+        'arialunicode',
+    ]
+    
+    for font_name in font_names:
+        try:
+            font_title_test = pygame.font.SysFont(font_name, 48)
+            font_large_test = pygame.font.SysFont(font_name, 36)
+            font_medium_test = pygame.font.SysFont(font_name, 28)
+            font_small_test = pygame.font.SysFont(font_name, 20)
+            
+            test_render = font_title_test.render("测试", True, WHITE)
+            if test_render:
+                return (font_title_test, font_large_test, font_medium_test, font_small_test)
+        except:
+            continue
+    
+    default_font = pygame.font.Font(None, 48)
+    return (
+        pygame.font.Font(None, 48),
+        pygame.font.Font(None, 36),
+        pygame.font.Font(None, 28),
+        pygame.font.Font(None, 20)
+    )
 
-for font_name in font_names:
-    try:
-        font_title = pygame.font.SysFont(font_name, 48)
-        font_large = pygame.font.SysFont(font_name, 36)
-        font_medium = pygame.font.SysFont(font_name, 28)
-        font_small = pygame.font.SysFont(font_name, 20)
-        test = font_title.render("测试", True, WHITE)
-        break
-    except:
-        continue
-
-if font_title is None:
-    font_title = pygame.font.Font(None, 48)
-    font_large = pygame.font.Font(None, 36)
-    font_medium = pygame.font.Font(None, 28)
-    font_small = pygame.font.Font(None, 20)
+font_title, font_large, font_medium, font_small = get_chinese_font()
 
 DIFFICULTY_CONFIG = {
     1: {'name': '初级', 'move_interval': 15, 'color': GREEN, 'desc': '适合新手'},
@@ -76,17 +87,19 @@ SCORE_FILE = "snake_score.dat"
 
 def save_high_score(score):
     try:
-        with open(SCORE_FILE, "w") as f:
+        with open(SCORE_FILE, "w", encoding="utf-8") as f:
             f.write(str(score))
-    except:
+    except Exception as e:
+        print(f"保存分数时出错: {e}")
         pass
 
 def load_high_score():
     try:
         if os.path.exists(SCORE_FILE):
-            with open(SCORE_FILE, "r") as f:
+            with open(SCORE_FILE, "r", encoding="utf-8") as f:
                 return int(f.read().strip())
-    except:
+    except Exception as e:
+        print(f"加载分数时出错: {e}")
         pass
     return 0
 
@@ -441,8 +454,9 @@ class Game:
             col = (i - 1) % 2
             x = WIDTH // 2 - bw - bs // 2 + col * (bw + bs)
             y = start_y + row * (bh + 40)
+            hover_color = tuple(min(c + 50, 255) for c in level['color'])
             btn = Button(x, y, bw, bh, f"{level['name']} (按{i})", 
-                        level['color'], (min(c + 50, 255) for c in level['color']))
+                        level['color'], hover_color)
             self.level_btns.append((btn, i, level['desc']))
         
         pw, ph, ps = 180, 55, 30
