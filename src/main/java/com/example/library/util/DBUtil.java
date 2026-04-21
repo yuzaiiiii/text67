@@ -5,42 +5,51 @@ import java.sql.DriverManager;
 import java.sql.SQLException;
 
 public class DBUtil {
-    private static final String URL = "jdbc:mysql://localhost:3306/library?useSSL=false&serverTimezone=UTC";
-    private static final String USER = "root";
-    private static final String PASSWORD = "123456";
+    private static final ConfigUtil config = ConfigUtil.getInstance();
 
     static {
         try {
-            Class.forName("com.mysql.cj.jdbc.Driver");
+            Class.forName(config.getDbDriver());
         } catch (ClassNotFoundException e) {
-            e.printStackTrace();
+            System.err.println("数据库驱动加载失败: " + e.getMessage());
+            throw new RuntimeException("数据库驱动加载失败", e);
         }
     }
 
+    private DBUtil() {
+    }
+
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(URL, USER, PASSWORD);
+        String url = config.getDbUrl();
+        String username = config.getDbUsername();
+        String password = config.getDbPassword();
+        
+        try {
+            return DriverManager.getConnection(url, username, password);
+        } catch (SQLException e) {
+            System.err.println("数据库连接失败: " + e.getMessage());
+            throw e;
+        }
     }
 
     public static void closeConnection(Connection connection) {
         if (connection != null) {
             try {
-                connection.close();
+                if (!connection.isClosed()) {
+                    connection.close();
+                }
             } catch (SQLException e) {
-                e.printStackTrace();
+                System.err.println("关闭数据库连接失败: " + e.getMessage());
             }
         }
     }
 
     public static boolean isConnectionAvailable() {
-        Connection connection = null;
-        try {
-            connection = getConnection();
-            return true;
+        try (Connection connection = getConnection()) {
+            return connection != null && !connection.isClosed();
         } catch (SQLException e) {
-            System.out.println("数据库连接失败: " + e.getMessage());
+            System.err.println("数据库连接不可用: " + e.getMessage());
             return false;
-        } finally {
-            closeConnection(connection);
         }
     }
 }

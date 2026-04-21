@@ -2,39 +2,99 @@ package com.example.library.service;
 
 import com.example.library.dao.BookDAO;
 import com.example.library.model.Book;
+import com.example.library.model.Page;
 
 import java.util.List;
 
 public class BookService {
-    private BookDAO bookDAO = new BookDAO();
+    private final BookDAO bookDAO = new BookDAO();
 
-    // 添加图书
     public void addBook(Book book) {
+        if (book == null) {
+            throw new IllegalArgumentException("图书对象不能为null");
+        }
         bookDAO.addBook(book);
     }
 
-    // 根据ID查询图书
     public Book getBookById(int id) {
+        if (id <= 0) {
+            throw new IllegalArgumentException("图书ID必须大于0");
+        }
         return bookDAO.getBookById(id);
     }
 
-    // 查询所有图书
     public List<Book> getAllBooks() {
         return bookDAO.getAllBooks();
     }
 
-    // 更新图书信息
+    public long countAllBooks() {
+        return bookDAO.countAllBooks();
+    }
+
+    public Page<Book> getBooksByPage(int pageNum, int pageSize) {
+        if (pageNum <= 0) {
+            pageNum = 1;
+        }
+        if (pageSize <= 0) {
+            pageSize = 10;
+        }
+        return bookDAO.getBooksByPage(pageNum, pageSize);
+    }
+
     public void updateBook(Book book) {
+        if (book == null) {
+            throw new IllegalArgumentException("图书对象不能为null");
+        }
+        if (book.getId() <= 0) {
+            throw new IllegalArgumentException("图书ID必须大于0");
+        }
         bookDAO.updateBook(book);
     }
 
-    // 删除图书
     public void deleteBook(int id) {
+        if (id <= 0) {
+            throw new IllegalArgumentException("图书ID必须大于0");
+        }
         bookDAO.deleteBook(id);
     }
 
-    // 按条件筛选图书
     public List<Book> searchBooks(String title, String author, String category) {
-        return bookDAO.searchBooks(title, author, category);
+        return bookDAO.searchBooks(
+            trimToNull(title), 
+            trimToNull(author), 
+            trimToNull(category)
+        );
+    }
+
+    public long countSearchBooks(String title, String author, String category) {
+        return bookDAO.countSearchBooks(
+            trimToNull(title), 
+            trimToNull(author), 
+            trimToNull(category)
+        );
+    }
+
+    public Page<Book> searchBooksByPage(String title, String author, String category, int pageNum, int pageSize) {
+        if (pageNum <= 0) {
+            pageNum = 1;
+        }
+        if (pageSize <= 0) {
+            pageSize = 10;
+        }
+        return bookDAO.searchBooksByPage(
+            trimToNull(title), 
+            trimToNull(author), 
+            trimToNull(category),
+            pageNum,
+            pageSize
+        );
+    }
+
+    private String trimToNull(String str) {
+        if (str == null) {
+            return null;
+        }
+        String trimmed = str.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 }

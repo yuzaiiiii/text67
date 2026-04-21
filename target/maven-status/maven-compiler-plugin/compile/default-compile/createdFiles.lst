@@ -1,0 +1,8 @@
+com\example\library\util\DBUtil.class
+com\example\library\model\Book.class
+com\example\library\model\Page.class
+com\example\library\util\DBInit.class
+com\example\library\dao\BookDAO$DAOException.class
+com\example\library\dao\BookDAO.class
+com\example\library\service\BookService.class
+com\example\library\util\ConfigUtil.class

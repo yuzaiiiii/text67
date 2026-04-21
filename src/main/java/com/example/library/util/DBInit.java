@@ -1,52 +1,105 @@
 package com.example.library.util;
 
+import java.io.BufferedReader;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 
 public class DBInit {
+    private static final String SCHEMA_FILE = "schema.sql";
+    private static final String DATA_FILE = "data.sql";
+
+    private DBInit() {
+    }
+
     public static void init() {
-        Connection connection = null;
-        Statement statement = null;
+        initSchema();
+        initData();
+    }
 
-        try {
-            connection = DBUtil.getConnection();
-            statement = connection.createStatement();
+    public static void initSchema() {
+        List<String> sqlStatements = readSqlFile(SCHEMA_FILE);
+        executeSqlStatements(sqlStatements);
+        System.out.println("数据库表结构初始化完成！");
+    }
 
-            // 创建books表
-            String createTableSQL = "CREATE TABLE IF NOT EXISTS books (" +
-                    "id INT AUTO_INCREMENT PRIMARY KEY," +
-                    "title VARCHAR(255) NOT NULL," +
-                    "author VARCHAR(255) NOT NULL," +
-                    "category VARCHAR(100) NOT NULL," +
-                    "isbn VARCHAR(13) UNIQUE," +
-                    "publisher VARCHAR(255)," +
-                    "publish_date DATE," +
-                    "price DECIMAL(10,2)," +
-                    "stock INT DEFAULT 0," +
-                    "description TEXT" +
-                    ")";
-            statement.executeUpdate(createTableSQL);
+    public static void initData() {
+        List<String> sqlStatements = readSqlFile(DATA_FILE);
+        executeSqlStatements(sqlStatements);
+        System.out.println("测试数据初始化完成！");
+    }
 
-            // 初始化一些示例数据
-            String insertDataSQL = "INSERT IGNORE INTO books (title, author, category, isbn, publisher, publish_date, price, stock, description) VALUES " +
-                    "('Java核心技术', 'Cay S. Horstmann', '编程', '9787111641247', '机械工业出版社', '2020-01-01', 129.00, 50, 'Java经典教材')," +
-                    "('深入理解计算机系统', 'Randal E. Bryant', '计算机科学', '9787111544937', '机械工业出版社', '2016-01-01', 139.00, 30, '计算机系统经典教材')," +
-                    "('算法导论', 'Thomas H. Cormen', '算法', '9787111407010', '机械工业出版社', '2013-01-01', 128.00, 40, '算法经典教材')";
-            statement.executeUpdate(insertDataSQL);
+    private static List<String> readSqlFile(String fileName) {
+        List<String> statements = new ArrayList<>();
+        
+        try (InputStream inputStream = DBInit.class.getClassLoader().getResourceAsStream(fileName);
+             BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, "UTF-8"))) {
+            
+            if (inputStream == null) {
+                System.err.println("警告: 找不到SQL文件: " + fileName);
+                return statements;
+            }
 
-            System.out.println("数据库初始化完成！");
-        } catch (SQLException e) {
-            e.printStackTrace();
-        } finally {
-            if (statement != null) {
-                try {
-                    statement.close();
-                } catch (SQLException e) {
-                    e.printStackTrace();
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) {
+                line = line.trim();
+                if (line.isEmpty() || line.startsWith("--") || line.startsWith("/*")) {
+                    continue;
+                }
+                sb.append(line);
+                if (line.endsWith(";")) {
+                    statements.add(sb.toString().substring(0, sb.length() - 1));
+                    sb.setLength(0);
                 }
             }
-            DBUtil.closeConnection(connection);
+        } catch (IOException e) {
+            System.err.println("读取SQL文件失败: " + fileName + ", " + e.getMessage());
+        }
+        return statements;
+    }
+
+    private static void executeSqlStatements(List<String> statements) {
+        if (statements.isEmpty()) {
+            return;
+        }
+
+        try (Connection conn = DBUtil.getConnection();
+             Statement stmt = conn.createStatement()) {
+            
+            for (String sql : statements) {
+                try {
+                    stmt.executeUpdate(sql);
+                } catch (SQLException e) {
+                    if (!e.getMessage().contains("already exists") && 
+                        !e.getMessage().contains("Duplicate entry")) {
+                        System.err.println("执行SQL语句失败: " + sql);
+                        System.err.println("错误信息: " + e.getMessage());
+                    }
+                }
+            }
+        } catch (SQLException e) {
+            System.err.println("执行SQL语句失败: " + e.getMessage());
+        }
+    }
+
+    public static void resetDatabase() {
+        try (Connection conn = DBUtil.getConnection();
+             Statement stmt = conn.createStatement()) {
+            
+            stmt.executeUpdate("DROP TABLE IF EXISTS books");
+            System.out.println("已删除现有表");
+            
+            initSchema();
+            initData();
+            System.out.println("数据库重置完成！");
+        } catch (SQLException e) {
+            System.err.println("重置数据库失败: " + e.getMessage());
         }
     }
 }
