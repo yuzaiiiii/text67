@@ -1,0 +1,203 @@
+[20136:20052:0421/110550.254:WARNING:t_skinfilemap.cpp(56)] SGRenderLog:CheckUpdate newMem.OpenMem failed, szNewMem:Local\sgime_skin.v2.filemap.sogouime err:系统错误2: 系统找不到指定的文件。  
+打开Filemap失败: Local\sgime_skin.v2.filemap.sogouime28546971207
+[20136:20052:0421/110550.254:WARNING:t_skinfilemap.cpp(65)] SGRenderLog:CheckUpdate finish: old version:1
+[20136:20052:0421/110550.254:WARNING:t_skinfilemap.cpp(67)] SGRenderLog:CheckUpdate finish: new version:2
+2026-04-21 14:21:53,673 - database - DEBUG - Categories table created/verified
+2026-04-21 14:21:53,673 - database - DEBUG - Ingredients table created/verified
+2026-04-21 14:21:53,674 - database - DEBUG - Tables created successfully
+2026-04-21 14:21:54,330 - service - DEBUG - Getting all categories
+2026-04-21 14:21:54,335 - database - DEBUG - Retrieved 8 categories
+2026-04-21 14:21:54,336 - service - DEBUG - Retrieved 8 categories
+2026-04-21 14:21:54,375 - service - DEBUG - Getting ingredients with category_id: None
+2026-04-21 14:21:54,376 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:21:54,376 - service - DEBUG - Retrieved 0 ingredients from database
+2026-04-21 14:21:54,377 - service - DEBUG - Added expiry status to 0 ingredients
+2026-04-21 14:21:54,377 - service - DEBUG - Getting statistics
+2026-04-21 14:21:54,377 - service - DEBUG - Getting ingredients with category_id: None
+2026-04-21 14:21:54,378 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:21:54,378 - service - DEBUG - Retrieved 0 ingredients from database
+2026-04-21 14:21:54,378 - service - DEBUG - Added expiry status to 0 ingredients
+2026-04-21 14:21:54,378 - service - DEBUG - Getting all categories
+2026-04-21 14:21:54,379 - database - DEBUG - Retrieved 8 categories
+2026-04-21 14:21:54,379 - service - DEBUG - Retrieved 8 categories
+2026-04-21 14:21:54,380 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:21:54,381 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:21:54,382 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:21:54,383 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:21:54,384 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:21:54,384 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:21:54,385 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:21:54,386 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:21:54,387 - service - DEBUG - Statistics: {'total': 0, 'expired': 0, 'expiring_soon': 0, 'normal': 0, 'categories': {'乳制品': 0, '水果': 0, '海鲜': 0, '肉类': 0, '蔬菜': 0, '调味品': 0, '零食': 0, '饮料': 0}}
+[19056:14412:0421/142154.558:WARNING:t_skinfilemap.cpp(56)] SGRenderLog:CheckUpdate newMem.OpenMem failed, szNewMem:Local\sgime_skin.v4.filemap.sogouime err:系统错误2: 系统找不到指定的文件。  
+打开Filemap失败: Local\sgime_skin.v4.filemap.sogouime28546971207
+[19056:14412:0421/142154.559:WARNING:t_skinfilemap.cpp(65)] SGRenderLog:CheckUpdate finish: old version:1
+[19056:14412:0421/142154.559:WARNING:t_skinfilemap.cpp(67)] SGRenderLog:CheckUpdate finish: new version:4
+2026-04-21 14:23:18,962 - service - DEBUG - Getting all categories
+2026-04-21 14:23:18,963 - database - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:18,964 - service - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:18,964 - service - DEBUG - Getting ingredients with category_id: 2
+2026-04-21 14:23:18,965 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:18,965 - service - DEBUG - Retrieved 0 ingredients from database
+2026-04-21 14:23:18,965 - service - DEBUG - Added expiry status to 0 ingredients
+2026-04-21 14:23:18,965 - service - DEBUG - Getting statistics
+2026-04-21 14:23:18,965 - service - DEBUG - Getting ingredients with category_id: None
+2026-04-21 14:23:18,966 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:18,966 - service - DEBUG - Retrieved 0 ingredients from database
+2026-04-21 14:23:18,966 - service - DEBUG - Added expiry status to 0 ingredients
+2026-04-21 14:23:18,966 - service - DEBUG - Getting all categories
+2026-04-21 14:23:18,967 - database - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:18,967 - service - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:18,968 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:18,969 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:18,970 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:18,970 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:18,971 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:18,972 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:18,973 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:18,974 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:18,974 - service - DEBUG - Statistics: {'total': 0, 'expired': 0, 'expiring_soon': 0, 'normal': 0, 'categories': {'乳制品': 0, '水果': 0, '海鲜': 0, '肉类': 0, '蔬菜': 0, '调味品': 0, '零食': 0, '饮料': 0}}
+2026-04-21 14:23:19,500 - service - DEBUG - Getting all categories
+2026-04-21 14:23:19,502 - database - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:19,502 - service - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:19,502 - service - DEBUG - Getting ingredients with category_id: 2
+2026-04-21 14:23:19,503 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,503 - service - DEBUG - Retrieved 0 ingredients from database
+2026-04-21 14:23:19,503 - service - DEBUG - Added expiry status to 0 ingredients
+2026-04-21 14:23:19,503 - service - DEBUG - Getting statistics
+2026-04-21 14:23:19,503 - service - DEBUG - Getting ingredients with category_id: None
+2026-04-21 14:23:19,504 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,504 - service - DEBUG - Retrieved 0 ingredients from database
+2026-04-21 14:23:19,504 - service - DEBUG - Added expiry status to 0 ingredients
+2026-04-21 14:23:19,504 - service - DEBUG - Getting all categories
+2026-04-21 14:23:19,505 - database - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:19,505 - service - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:19,506 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,507 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,508 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,509 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,509 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,510 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,511 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,512 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,513 - service - DEBUG - Statistics: {'total': 0, 'expired': 0, 'expiring_soon': 0, 'normal': 0, 'categories': {'乳制品': 0, '水果': 0, '海鲜': 0, '肉类': 0, '蔬菜': 0, '调味品': 0, '零食': 0, '饮料': 0}}
+2026-04-21 14:23:19,910 - service - DEBUG - Getting all categories
+2026-04-21 14:23:19,911 - database - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:19,912 - service - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:19,912 - service - DEBUG - Getting ingredients with category_id: 4
+2026-04-21 14:23:19,913 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,913 - service - DEBUG - Retrieved 0 ingredients from database
+2026-04-21 14:23:19,913 - service - DEBUG - Added expiry status to 0 ingredients
+2026-04-21 14:23:19,913 - service - DEBUG - Getting statistics
+2026-04-21 14:23:19,913 - service - DEBUG - Getting ingredients with category_id: None
+2026-04-21 14:23:19,914 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,914 - service - DEBUG - Retrieved 0 ingredients from database
+2026-04-21 14:23:19,914 - service - DEBUG - Added expiry status to 0 ingredients
+2026-04-21 14:23:19,914 - service - DEBUG - Getting all categories
+2026-04-21 14:23:19,915 - database - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:19,915 - service - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:19,916 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,917 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,918 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,918 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,919 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,920 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,921 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,922 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:19,922 - service - DEBUG - Statistics: {'total': 0, 'expired': 0, 'expiring_soon': 0, 'normal': 0, 'categories': {'乳制品': 0, '水果': 0, '海鲜': 0, '肉类': 0, '蔬菜': 0, '调味品': 0, '零食': 0, '饮料': 0}}
+2026-04-21 14:23:20,384 - service - DEBUG - Getting all categories
+2026-04-21 14:23:20,385 - database - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:20,385 - service - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:20,386 - service - DEBUG - Getting ingredients with category_id: 5
+2026-04-21 14:23:20,386 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,387 - service - DEBUG - Retrieved 0 ingredients from database
+2026-04-21 14:23:20,387 - service - DEBUG - Added expiry status to 0 ingredients
+2026-04-21 14:23:20,387 - service - DEBUG - Getting statistics
+2026-04-21 14:23:20,387 - service - DEBUG - Getting ingredients with category_id: None
+2026-04-21 14:23:20,388 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,388 - service - DEBUG - Retrieved 0 ingredients from database
+2026-04-21 14:23:20,388 - service - DEBUG - Added expiry status to 0 ingredients
+2026-04-21 14:23:20,388 - service - DEBUG - Getting all categories
+2026-04-21 14:23:20,389 - database - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:20,389 - service - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:20,390 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,391 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,391 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,392 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,393 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,394 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,395 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,396 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,404 - service - DEBUG - Statistics: {'total': 0, 'expired': 0, 'expiring_soon': 0, 'normal': 0, 'categories': {'乳制品': 0, '水果': 0, '海鲜': 0, '肉类': 0, '蔬菜': 0, '调味品': 0, '零食': 0, '饮料': 0}}
+2026-04-21 14:23:20,838 - service - DEBUG - Getting all categories
+2026-04-21 14:23:20,839 - database - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:20,839 - service - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:20,839 - service - DEBUG - Getting ingredients with category_id: 5
+2026-04-21 14:23:20,840 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,840 - service - DEBUG - Retrieved 0 ingredients from database
+2026-04-21 14:23:20,840 - service - DEBUG - Added expiry status to 0 ingredients
+2026-04-21 14:23:20,841 - service - DEBUG - Getting statistics
+2026-04-21 14:23:20,841 - service - DEBUG - Getting ingredients with category_id: None
+2026-04-21 14:23:20,841 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,842 - service - DEBUG - Retrieved 0 ingredients from database
+2026-04-21 14:23:20,842 - service - DEBUG - Added expiry status to 0 ingredients
+2026-04-21 14:23:20,842 - service - DEBUG - Getting all categories
+2026-04-21 14:23:20,843 - database - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:20,843 - service - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:20,844 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,844 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,845 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,846 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,847 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,848 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,848 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,850 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:20,850 - service - DEBUG - Statistics: {'total': 0, 'expired': 0, 'expiring_soon': 0, 'normal': 0, 'categories': {'乳制品': 0, '水果': 0, '海鲜': 0, '肉类': 0, '蔬菜': 0, '调味品': 0, '零食': 0, '饮料': 0}}
+2026-04-21 14:23:21,765 - service - DEBUG - Getting all categories
+2026-04-21 14:23:21,766 - database - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:21,767 - service - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:21,767 - service - DEBUG - Getting ingredients with category_id: 3
+2026-04-21 14:23:21,768 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:21,768 - service - DEBUG - Retrieved 0 ingredients from database
+2026-04-21 14:23:21,768 - service - DEBUG - Added expiry status to 0 ingredients
+2026-04-21 14:23:21,768 - service - DEBUG - Getting statistics
+2026-04-21 14:23:21,768 - service - DEBUG - Getting ingredients with category_id: None
+2026-04-21 14:23:21,769 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:21,769 - service - DEBUG - Retrieved 0 ingredients from database
+2026-04-21 14:23:21,769 - service - DEBUG - Added expiry status to 0 ingredients
+2026-04-21 14:23:21,769 - service - DEBUG - Getting all categories
+2026-04-21 14:23:21,770 - database - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:21,770 - service - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:21,771 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:21,772 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:21,772 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:21,773 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:21,774 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:21,775 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:21,776 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:21,777 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:21,777 - service - DEBUG - Statistics: {'total': 0, 'expired': 0, 'expiring_soon': 0, 'normal': 0, 'categories': {'乳制品': 0, '水果': 0, '海鲜': 0, '肉类': 0, '蔬菜': 0, '调味品': 0, '零食': 0, '饮料': 0}}
+2026-04-21 14:23:22,164 - service - DEBUG - Getting all categories
+2026-04-21 14:23:22,165 - database - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:22,166 - service - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:22,166 - service - DEBUG - Getting ingredients with category_id: 7
+2026-04-21 14:23:22,167 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:22,167 - service - DEBUG - Retrieved 0 ingredients from database
+2026-04-21 14:23:22,167 - service - DEBUG - Added expiry status to 0 ingredients
+2026-04-21 14:23:22,167 - service - DEBUG - Getting statistics
+2026-04-21 14:23:22,167 - service - DEBUG - Getting ingredients with category_id: None
+2026-04-21 14:23:22,168 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:22,168 - service - DEBUG - Retrieved 0 ingredients from database
+2026-04-21 14:23:22,168 - service - DEBUG - Added expiry status to 0 ingredients
+2026-04-21 14:23:22,168 - service - DEBUG - Getting all categories
+2026-04-21 14:23:22,169 - database - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:22,169 - service - DEBUG - Retrieved 8 categories
+2026-04-21 14:23:22,170 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:22,171 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:22,172 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:22,173 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:22,173 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:22,174 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:22,175 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:22,176 - database - DEBUG - Retrieved 0 ingredients
+2026-04-21 14:23:22,177 - service - DEBUG - Statistics: {'total': 0, 'expired': 0, 'expiring_soon': 0, 'normal': 0, 'categories': {'乳制品': 0, '水果': 0, '海鲜': 0, '肉类': 0, '蔬菜': 0, '调味品': 0, '零食': 0, '饮料': 0}}
