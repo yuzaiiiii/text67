@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<testsuite tests="16" failures="0" name="com.example.library.BookTest" time="0.007" errors="0" skipped="0">
+<testsuite tests="22" failures="0" name="com.example.library.BookTest" time="0.008" errors="0" skipped="0">
   <properties>
     <property name="java.runtime.name" value="Java(TM) SE Runtime Environment"/>
     <property name="java.vm.version" value="11.0.15+8-LTS-149"/>
@@ -64,20 +64,26 @@
     <property name="sun.desktop" value="windows"/>
     <property name="sun.cpu.isalist" value="amd64"/>
   </properties>
-  <testcase classname="com.example.library.BookTest" name="testUpdateBookWithInvalidData" time="0.005"/>
+  <testcase classname="com.example.library.BookTest" name="testUpdateBookWithInvalidData" time="0.002"/>
   <testcase classname="com.example.library.BookTest" name="testAddBook" time="0"/>
   <testcase classname="com.example.library.BookTest" name="testCountAllBooks" time="0.001"/>
+  <testcase classname="com.example.library.BookTest" name="testGetBooksByPageExceedingTotalPages" time="0"/>
+  <testcase classname="com.example.library.BookTest" name="testSortFieldEnum" time="0.001"/>
   <testcase classname="com.example.library.BookTest" name="testSearchBooks" time="0"/>
   <testcase classname="com.example.library.BookTest" name="testGetBookByIdWithInvalidId" time="0"/>
   <testcase classname="com.example.library.BookTest" name="testUpdateBook" time="0"/>
   <testcase classname="com.example.library.BookTest" name="testGetBookById" time="0"/>
-  <testcase classname="com.example.library.BookTest" name="testSearchBooksByPage" time="0"/>
+  <testcase classname="com.example.library.BookTest" name="testSearchBooksByPageWithSorting" time="0.001"/>
+  <testcase classname="com.example.library.BookTest" name="testGetBooksByPageWithSorting" time="0"/>
   <testcase classname="com.example.library.BookTest" name="testSearchBooksWithEmptyConditions" time="0"/>
+  <testcase classname="com.example.library.BookTest" name="testGetBooksByPageWithLargePageSize" time="0"/>
   <testcase classname="com.example.library.BookTest" name="testDeleteBook" time="0"/>
+  <testcase classname="com.example.library.BookTest" name="testSortOrderEnum" time="0.001"/>
   <testcase classname="com.example.library.BookTest" name="testDeleteBookWithInvalidId" time="0"/>
   <testcase classname="com.example.library.BookTest" name="testCountSearchBooks" time="0"/>
-  <testcase classname="com.example.library.BookTest" name="testGetBooksByPage" time="0"/>
+  <testcase classname="com.example.library.BookTest" name="testGetBooksByPage" time="0.001"/>
   <testcase classname="com.example.library.BookTest" name="testGetBooksByPageWithInvalidPageNum" time="0"/>
   <testcase classname="com.example.library.BookTest" name="testAddBookWithInvalidData" time="0"/>
-  <testcase classname="com.example.library.BookTest" name="testPaginationNavigation" time="0.001"/>
+  <testcase classname="com.example.library.BookTest" name="testPaginationNavigation" time="0"/>
+  <testcase classname="com.example.library.BookTest" name="testEmptyDataPagination" time="0.001"/>
 </testsuite>
