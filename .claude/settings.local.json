@@ -1,0 +1,27 @@
+{
+  "env": {
+    "ANTHROPIC_AUTH_TOKEN": "sk-dec82b75250d444e8ea0f67b2eb31923",
+    "ANTHROPIC_BASE_URL": "https://dashscope.aliyuncs.com/apps/anthropic",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "qwen-latest-series-invite-beta-v38",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL_NAME": "qwen-latest-series-invite-beta-v38",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "qwen-latest-series-invite-beta-v38",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL_NAME": "qwen-latest-series-invite-beta-v38",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "qwen-latest-series-invite-beta-v38",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL_NAME": "qwen-latest-series-invite-beta-v38",
+    "ANTHROPIC_MODEL": "qwen-latest-series-invite-beta-v38",
+    "API_TIMEOUT_MS": "3000000",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
+  },
+  "permissions": {
+    "allow": [
+      "Bash(pnpm add:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npx vite:*)",
+      "Bash(pnpm build:*)",
+      "Bash(python3 sales_analysis.py)",
+      "Bash(pip show *)",
+      "Bash(python sales_analysis.py)"
+    ]
+  },
+  "model": "qwen-latest-series-invite-beta-v38"
+}
